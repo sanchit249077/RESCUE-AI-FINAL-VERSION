@@ -31,7 +31,7 @@ test("workspace integration", { timeout: 30000 }, async (t) => {
       ...process.env,
       NODE_ENV: "test",
       PORT: "0",
-      DEMO_MODE: "false",
+      DEMO_MODE: "true",
       DATA_FILE: dir + "/db",
       UPLOAD_DIR: dir + "/images",
       SMTP_HOST: "",

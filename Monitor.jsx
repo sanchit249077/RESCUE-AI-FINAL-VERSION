@@ -1,3 +1,4 @@
+import Observations, { SnapshotButton } from "./Observations";
 import React, { useContext, useState } from "react";
 import {
   ExternalLink,
@@ -21,7 +22,10 @@ export default function Monitor() {
   const feeds = data?.feeds || [],
     events = data?.events || [],
     weather = data?.weather || [];
-  const available = feeds.slice(0, 2).some((f) => f.status === "ok");
+  const available =
+    kind === "All types"
+      ? feeds.slice(0, 2).some((f) => f.status === "ok")
+      : feeds[kind === "Earthquake" ? 0 : 1]?.status === "ok";
   const region = (e) =>
     area === "World" ||
     (area === "Northeast"
@@ -215,6 +219,7 @@ export default function Monitor() {
         className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600 mb-2"
         aria-live="polite"
       >
+        <SnapshotButton />
         {feeds.map((f) => (
           <span key={f.name}>
             <b>{f.name}</b> · {f.status === "ok" ? "fetched" : f.status}{" "}
@@ -228,6 +233,7 @@ export default function Monitor() {
         do not mean an area is safe. Follow official local warnings. No
         dispatch.
       </p>
+      <Observations />
       <WeatherPanel />
       <p className="text-xs text-slate-500 mb-6">
         Sources ·{" "}

@@ -1,6 +1,6 @@
 import { chromium } from "playwright-core";
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { once } from "node:events";
 import assert from "node:assert/strict";
@@ -16,7 +16,6 @@ const server = spawn(process.execPath, ["index.js"], {
     SMTP_HOST: "",
     GOOGLE_CLIENT_ID: "",
     OPENAI_API_KEY: "",
-    DEMO_MODE: "true",
   },
 });
 let log = "";
@@ -38,10 +37,37 @@ try {
   await page.route("https://**/*", (r) => r.abort());
   if (process.env.LIVE_FEEDS === "1") {
     await page.goto(url + "/monitor");
-    await page.getByText("Feeds connected").waitFor({ timeout: 18000 });
+    await page.getByText("Feeds connected").waitFor({ timeout: 25000 });
     await page.getByLabel("Map region").selectOption("World");
     await page.locator("article a").first().waitFor();
-    console.log("Live reports", await page.locator("article").count());
+    const liveCount = await page.locator("article").count();
+    const pending = page.waitForEvent("download");
+    await page.getByText("Download public data (JSON)").click();
+    const snapshot = JSON.parse(
+      await readFile(await (await pending).path(), "utf8"),
+    );
+    assert.equal(snapshot.events.length, liveCount);
+    assert.ok(snapshot.observations.length > 0);
+    assert.ok(!("users" in snapshot));
+    console.log(
+      "Live reports",
+      liveCount,
+      "Observations",
+      snapshot.observations.length,
+      "Forecasts",
+      snapshot.weather.length,
+    );
+    console.log(snapshot.feeds);
+    await page.locator("summary").first().click();
+    await page
+      .getByText(snapshot.observations[0].report, { exact: true })
+      .waitFor();
+    await page.setViewportSize({ width: 390, height: 850 });
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      390,
+    );
+
     await page.getByText("Guwahati", { exact: true }).waitFor();
   }
   const time = Date.now();
@@ -66,6 +92,8 @@ try {
       },
     ],
     weather: [],
+    observations: [],
+    checked: time,
   };
   await page.route("**/api/monitor", (r) => r.fulfill({ json: sample }));
   for (const width of [1363, 390]) {
@@ -104,7 +132,7 @@ try {
   await page.fill("input[data-input-otp]", log.match(/code is (\d+)/)[1]);
   await page.getByRole("button", { name: "Verify", exact: true }).click();
   await page.waitForSelector(".leaflet-container");
-  await page.click("summary");
+  await page.getByText("Track a disaster", { exact: true }).click();
   for (const [name, value] of Object.entries({
     name: "Practice scenario",
     type: "flood",
@@ -164,6 +192,10 @@ try {
   });
   await click("Save draft");
   await page.getByText("Exercise draft", { exact: true }).waitFor();
+  await page.goto(url + "/analytics");
+  await page.getByText("Reports by hazard").waitFor();
+  await page.getByLabel("Analytics region").selectOption("Northeast");
+  await page.getByText("Earthquake", { exact: true }).waitFor();
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 850 });
     for (const path of [

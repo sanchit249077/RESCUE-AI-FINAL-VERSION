@@ -1,3 +1,4 @@
+import Observations from "./Observations";
 import React, { useContext, useState } from "react";
 import { CloudRain, Wind, RefreshCw, Brain } from "lucide-react";
 import { Feed, stamp } from "./Feed";
@@ -123,6 +124,7 @@ export default function Predictions() {
           </button>
         }
       />
+      <Observations />
       <WeatherPanel />
       <p className="text-sm text-slate-600">
         Earthquakes appear on the dashboard after USGS reports them. RescueAI

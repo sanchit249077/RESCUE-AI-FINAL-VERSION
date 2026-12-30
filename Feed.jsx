@@ -30,7 +30,7 @@ export function FeedProvider({ children }) {
     const abort = new AbortController();
     controller.current = abort;
     setBusy(true);
-    const timer = setTimeout(() => abort.abort(), 15000);
+    const timer = setTimeout(() => abort.abort(), 22000);
     try {
       const response = await fetch("/api/monitor", {
         signal: abort.signal,

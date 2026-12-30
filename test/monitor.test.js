@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   createMonitor,
   parseEvents,
+  parseObservations,
   parseWeather,
   sites,
 } from "../hazardFeeds.js";
@@ -89,17 +90,23 @@ test("coalesces requests, isolates failures and expires cached reports", async (
       return {
         ok: true,
         json: async () =>
-          url.includes("usgs") ? usgs : url.includes("gdacs") ? gdacs : weather,
+          url.includes("aviationweather")
+            ? [reading]
+            : url.includes("usgs")
+              ? usgs
+              : url.includes("gdacs")
+                ? gdacs
+                : weather,
       };
     },
     () => now,
   );
   const [data] = await Promise.all([monitor(), monitor()]);
-  assert.equal(calls, 3);
+  assert.equal(calls, 4);
   assert.equal(data.events.length, 2);
   now += 310000;
   const partial = await monitor();
-  assert.equal(calls, 4);
+  assert.equal(calls, 6);
   assert.equal(partial.feeds[0].status, "stale");
   assert.equal(partial.events[0].stale, true);
   assert.equal(partial.feeds[1].status, "ok");
@@ -107,4 +114,27 @@ test("coalesces requests, isolates failures and expires cached reports", async (
   const expired = await monitor();
   assert.equal(expired.feeds[0].status, "unavailable");
   assert.equal(expired.events.length, 1);
+});
+
+const reading = {
+  icaoId: "VEGT",
+  obsTime: at / 1000,
+  temp: 20,
+  wspd: 0,
+  rawOb: "METAR VEGT 021200Z 00000KT 20/10",
+};
+test("weather observations keep calm wind, reject expired or mismatched reports and preserve missing values", () => {
+  const observed = parseObservations(
+    [reading, { ...reading, temp: 17, obsTime: at / 1000 - 1800 }],
+    at,
+  );
+  assert.equal(observed.length, 1);
+  assert.equal(observed[0].windKnots, 0);
+  assert.equal(observed[0].temperatureC, 20);
+  assert.equal(
+    parseObservations([{ ...reading, temp: null }], at)[0].temperatureC,
+    null,
+  );
+  assert.throws(() => parseObservations([reading], at + 4 * 3600000));
+  assert.throws(() => parseObservations([{ ...reading, icaoId: "VEAT" }], at));
 });

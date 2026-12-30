@@ -151,6 +151,56 @@ export function parseWeather(data, now) {
     };
   });
 }
+const airports = {
+  VEGT: "Guwahati",
+  VEBI: "Shillong",
+  VEAT: "Agartala",
+  VEIM: "Imphal",
+  VELP: "Lengpui",
+  VEMR: "Dimapur",
+  VEMN: "Dibrugarh",
+};
+const observationAge = 3 * 60 * minute;
+const aviationURL =
+  "https://aviationweather.gov/api/data/metar?ids=" +
+  Object.keys(airports).join(",") +
+  "&format=json";
+export function parseObservations(json, now) {
+  requireData(Array.isArray(json));
+  const latest = new Map();
+  for (const row of json) {
+    if (
+      !Object.hasOwn(airports, row?.icaoId) ||
+      !Number.isFinite(row.obsTime) ||
+      typeof row.rawOb !== "string" ||
+      !row.rawOb.split(/\s+/).includes(row.icaoId)
+    )
+      continue;
+    const time = row.obsTime * 1000;
+    if (
+      time > now + 5 * minute ||
+      time < now - observationAge ||
+      latest.get(row.icaoId)?.time >= time
+    )
+      continue;
+    const temp =
+      Number.isFinite(row.temp) && row.temp >= -100 && row.temp <= 70
+        ? row.temp
+        : null;
+    const wind = Number.isFinite(row.wspd) && row.wspd >= 0 ? row.wspd : null;
+    if (temp === null && wind === null) continue;
+    latest.set(row.icaoId, {
+      id: row.icaoId,
+      name: airports[row.icaoId],
+      time,
+      temperatureC: temp,
+      windKnots: wind,
+      report: row.rawOb.slice(0, 500),
+    });
+  }
+  requireData(latest.size);
+  return [...latest.values()].sort((a, b) => b.time - a.time);
+}
 const sources = [
   [
     "USGS",
@@ -167,6 +217,7 @@ const sources = [
       "&hourly=precipitation,wind_gusts_10m&forecast_hours=24&timeformat=unixtime",
     30,
   ],
+  ["NOAA METAR", aviationURL, 5],
 ];
 export function createMonitor(fetcher = fetch, clock = Date.now) {
   const cache = new Map();
@@ -176,16 +227,18 @@ export function createMonitor(fetcher = fetch, clock = Date.now) {
     if (previous?.retryAt > clock()) return previous;
     const pending = (async () => {
       const response = await fetcher(url, {
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(18000),
         redirect: "error",
       });
       requireData(response.ok);
       const json = await response.json();
       const at = clock();
       const rows =
-        name === "Open-Meteo"
-          ? parseWeather(json, at)
-          : parseEvents(json, name, at);
+        name === "NOAA METAR"
+          ? parseObservations(json, at)
+          : name === "Open-Meteo"
+            ? parseWeather(json, at)
+            : parseEvents(json, name, at);
       return { name, rows, at, status: "ok", retryAt: at + ttl * minute };
     })().catch(() => {
       const usable = previous?.at && clock() - previous.at < 60 * minute;
@@ -207,6 +260,11 @@ export function createMonitor(fetcher = fetch, clock = Date.now) {
     const now = clock();
     return {
       checked: now,
+      observations:
+        feeds[3].status === "ok"
+          ? feeds[3].rows.filter((o) => o.time >= now - observationAge)
+          : [],
+      observationSource: aviationURL,
       feeds: feeds.map(({ name, status, at }) => ({ name, status, at })),
       events: feeds
         .slice(0, 2)

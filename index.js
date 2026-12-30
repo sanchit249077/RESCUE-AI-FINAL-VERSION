@@ -1,4 +1,4 @@
-import {createMonitor} from "./hazardFeeds.js";
+import { createMonitor } from "./hazardFeeds.js";
 import { OAuth2Client } from "google-auth-library";
 import { rateLimit } from "express-rate-limit";
 import { validateRecord, checkOutput, checkInput } from "./validation.js";
@@ -30,7 +30,7 @@ const JWT_SECRET =
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://127.0.0.1:5173";
 
 const production = process.env.NODE_ENV === "production";
-const demo = !production && process.env.DEMO_MODE === "true";
+
 const allowed = new Set(
   (process.env.TEAM_EMAILS || "")
     .toLowerCase()
@@ -47,11 +47,10 @@ if (
     !process.env.SMTP_HOST ||
     !process.env.SMTP_USER ||
     !process.env.SMTP_PASS ||
-    !CLIENT_ORIGIN.startsWith("https://") ||
-    process.env.DEMO_MODE === "true")
+    !CLIENT_ORIGIN.startsWith("https://"))
 ) {
   throw new Error(
-    "Production requires JWT_SECRET (32+ characters), TEAM_EMAILS, HTTPS CLIENT_ORIGIN, SMTP credentials and demo mode off",
+    "Production requires JWT_SECRET (32+ characters), TEAM_EMAILS, HTTPS CLIENT_ORIGIN, and SMTP credentials",
   );
 }
 const digest = (value) =>
@@ -155,7 +154,7 @@ async function ensureStore() {
     }
   } catch (e) {
     if (e.code !== "ENOENT") throw e;
-    if (demo) seed();
+
     await persist();
   }
 }
@@ -176,50 +175,17 @@ function id(prefix) {
 function now() {
   return new Date().toISOString();
 }
-function seed() {
-  store.disasters.push(
-    {
-      id: id("dis"),
-      name: "Yamuna Flood Zone",
-      type: "flood",
-      severity: "high",
-      status: "active",
-      location_name: "Delhi NCR",
-      latitude: 28.6139,
-      longitude: 77.209,
-      affected_population: 18500,
-      risk_score: 82,
-      created_date: now(),
-    },
-    {
-      id: id("dis"),
-      name: "Cyclone Watch",
-      type: "cyclone",
-      severity: "medium",
-      status: "active",
-      location_name: "Odisha Coast",
-      latitude: 20.2961,
-      longitude: 85.8245,
-      affected_population: 7200,
-      risk_score: 63,
-      created_date: now(),
-    },
-    {
-      id: id("dis"),
-      name: "Urban Flash Flood",
-      type: "flood",
-      severity: "moderate",
-      status: "monitoring",
-      location_name: "Mumbai",
-      latitude: 19.076,
-      longitude: 72.8777,
-      affected_population: 3100,
-      risk_score: 48,
-      created_date: now(),
-    },
+// Previous builds generated dis_ IDs only for these sample records.
+// Exclude them from team lists without deleting stored records.
+function isLegacySample(record) {
+  return (
+    typeof record.id === "string" &&
+    record.id.startsWith("dis_") &&
+    ["Yamuna Flood Zone", "Cyclone Watch", "Urban Flash Flood"].includes(
+      record.name,
+    )
   );
 }
-
 function sign(user) {
   return jwt.sign({ sub: user.id, version: user.version || 0 }, JWT_SECRET, {
     expiresIn: "7d",
@@ -351,13 +317,13 @@ async function runLLM({ prompt, file_urls = [], response_json_schema }) {
   }
 }
 
-const monitor=createMonitor();
-app.get("/api/monitor",async (_req,res)=>res.json(await monitor()));
+const monitor = createMonitor();
+app.get("/api/monitor", async (_req, res) => res.json(await monitor()));
 app.get("/api/health", (_req, res) =>
   res.json({
     ok: true,
     service: "RescueAI backend",
-    demo,
+
     ai: Boolean(aiClient),
     time: now(),
   }),
@@ -621,7 +587,15 @@ function safeUser(u) {
 for (const entity of entityNames) {
   app.get(`/api/entities/${entity}`, auth, (req, res, next) => {
     try {
-      res.json(queryCollection(getCollection(entity), req));
+      const rows = getCollection(entity);
+      res.json(
+        queryCollection(
+          entity === "Disaster"
+            ? rows.filter((row) => !isLegacySample(row))
+            : rows,
+          req,
+        ),
+      );
     } catch (e) {
       next(e);
     }

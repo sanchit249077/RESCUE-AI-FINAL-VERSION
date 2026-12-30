@@ -151,11 +151,6 @@ function Shell({ health }) {
         </span>
       </div>
       <main className="max-w-screen-2xl mx-auto p-4 lg:p-8">
-        {health.demo && (
-          <p className="mb-3 text-sm text-amber-900">
-            Team records include sample data. External reports are separate.
-          </p>
-        )}
         {!["/", "/predictions"].includes(location.pathname) && (
           <aside className="mb-5 text-sm text-slate-600">
             Planning only. No emergency dispatch.{" "}
