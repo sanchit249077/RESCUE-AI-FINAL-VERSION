@@ -5,3 +5,5 @@
 !index.html
 !package.json
 !package-lock.json
+!public/
+!public/**

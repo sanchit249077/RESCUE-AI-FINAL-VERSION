@@ -1,0 +1,31 @@
+# Review costs before applying. This template provisions a paid service and disk.
+services:
+  - type: web
+    name: rescueai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    branch: rescueai/workspace-repair
+    autoDeployTrigger: "off"
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: rescueai-storage
+      mountPath: /storage
+      sizeGB: 1
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: ENABLE_ALERT_DELIVERY
+        value: "false"
+      - key: ENABLE_DEPARTMENT_EMAIL
+        value: "false"

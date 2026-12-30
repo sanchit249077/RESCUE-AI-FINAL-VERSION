@@ -33,6 +33,8 @@ test("workspace integration", { timeout: 30000 }, async (t) => {
   const child = spawn(process.execPath, ["index.js"], {
     env: {
       ...process.env,
+      ENABLE_ALERT_DELIVERY: "false",
+      ENABLE_DEPARTMENT_EMAIL: "false",
       ADMIN_PASSWORD_HASH: adminHash,
       TEAM_EMAILS: "",
       NODE_ENV: "test",
@@ -83,6 +85,7 @@ test("workspace integration", { timeout: 30000 }, async (t) => {
     password = "not-a-real-credential";
   await api("monitor", undefined, 401);
   await api("access", undefined, 401);
+  await api("dispatch", undefined, 401);
   await api("auth/register", { email, password }, 403);
   const owner = "admin@rescueai.local";
   await api("auth/register", { email: owner, password }, 403);
@@ -93,6 +96,7 @@ test("workspace integration", { timeout: 30000 }, async (t) => {
   });
   assert.equal(admin.user.admin, true);
   token = admin.access_token;
+  assert.ok((await api("dispatch")).targets.every((t) => !t.enabled));
   await api("access", { email, approve: true });
   await api("auth/register", { email, password });
   await api("auth/login", { email, password }, 403);
@@ -100,6 +104,8 @@ test("workspace integration", { timeout: 30000 }, async (t) => {
   token = (await api("auth/verify-otp", { email, otpCode })).access_token;
   await api("auth/verify-otp", { email, otpCode }, 400);
   await api("access", { email, approve: true }, 403);
+  await api("dispatch", undefined, 403);
+  await api("dispatch/approve", {}, 403);
   const first = token;
   token = admin.access_token;
   await api("access", { email, approve: false });

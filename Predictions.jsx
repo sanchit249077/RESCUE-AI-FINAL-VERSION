@@ -1,3 +1,4 @@
+import Forecast from "./Forecast";
 import Observations from "./Observations";
 import React, { useContext, useState } from "react";
 import { CloudRain, Wind, RefreshCw, Brain } from "lucide-react";
@@ -110,8 +111,8 @@ export default function Predictions() {
   return (
     <>
       <PageHeader
-        title="Regional forecasts"
-        subtitle="Compare modelled precipitation and gusts across eight cities."
+        title="Disaster Prediction Module"
+        subtitle="Explore forecast conditions and recent reports for a location."
         icon={Brain}
         actions={
           <button
@@ -124,6 +125,7 @@ export default function Predictions() {
           </button>
         }
       />
+      <Forecast />
       <Observations />
       <WeatherPanel />
       <p className="text-sm text-slate-600">

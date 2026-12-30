@@ -9,9 +9,45 @@ import { tmpdir } from "node:os";
 import { once } from "node:events";
 import assert from "node:assert/strict";
 const dir = await mkdtemp(tmpdir() + "/rescue-ui-");
+import { createServer } from "node:http";
+const mock = createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  const result = body.includes("visible_evidence")
+    ? {
+        visible_evidence: ["Image test evidence"],
+        limitations: "Test only",
+        field_checks: ["Test check"],
+      }
+    : body.includes("verification_notes")
+      ? {
+          assessed_severity: "unknown",
+          verification_notes: "Review test",
+          checks: ["Test only"],
+        }
+      : body.includes("ai_priority")
+        ? {
+            ai_priority: 45,
+            estimated_urgency: "Test",
+            ai_recommendation: "Test priority",
+          }
+        : { summary: "Test summary", limitations: "Test", checks: ["Test"] };
+  res.setHeader("Content-Type", "application/json");
+  res.end(
+    JSON.stringify({
+      choices: [
+        { message: { role: "assistant", content: JSON.stringify(result) } },
+      ],
+    }),
+  );
+});
+mock.listen(0, "127.0.0.1");
+await once(mock, "listening");
 const server = spawn(process.execPath, ["index.js"], {
   env: {
     ...process.env,
+    ENABLE_ALERT_DELIVERY: "false",
+    ENABLE_DEPARTMENT_EMAIL: "false",
     ADMIN_PASSWORD_HASH: adminHash,
     TEAM_EMAILS: "",
     PORT: "0",
@@ -21,7 +57,8 @@ const server = spawn(process.execPath, ["index.js"], {
     SMTP_USER: "",
     SMTP_HOST: "",
     GOOGLE_CLIENT_ID: "",
-    OPENAI_API_KEY: "",
+    OPENAI_API_KEY: "mock-only",
+    OPENAI_BASE_URL: "http://127.0.0.1:" + mock.address().port + "/v1",
   },
 });
 let log = "";
@@ -81,7 +118,10 @@ try {
   await page.getByText("test@example.org", { exact: true }).waitFor();
   if (process.env.LIVE_FEEDS === "1") {
     await page.goto(url + "/monitor");
-    await page.getByRole("main").getByText("Feeds connected").waitFor({ timeout: 25000 });
+    await page
+      .getByRole("main")
+      .getByText("Feeds connected")
+      .waitFor({ timeout: 25000 });
     await page.getByLabel("Map region").selectOption("World");
     await page.locator("article a").first().waitFor();
     const liveCount = await page.locator("article").count();
@@ -116,6 +156,35 @@ try {
   }
   if (process.env.LIVE_FEEDS === "1")
     await page.route("**/api/monitor", (r) => r.fulfill({ json: sample }));
+  await page.goto(url + "/alerts");
+  await page.getByPlaceholder("e.g. Evacuation").fill("Practice preview");
+  await page.getByPlaceholder("Alert message").fill("Synthetic only");
+  await page.getByPlaceholder("e.g. Mumbai").fill("Exercise");
+  await page.getByRole("button", { name: /^email$/i }).click();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await page.getByLabel("Draft for review").selectOption({ index: 1 });
+  await page.getByLabel("Exact destination").selectOption("ndma");
+  await page.getByRole("button", { name: "Preview only" }).click();
+  await page.getByText("Locked · Nothing sent").waitFor();
+  assert.equal(await page.getByText("Approve and send once").count(), 0);
+  await page.goto(url + "/predictions");
+  await page.getByRole("button", { name: "Earthquake", exact: true }).click();
+  await page.getByText("Check seismic reports").click();
+  await page.getByText("Recent reports within 250 km").waitFor();
+  await page.goto(url + "/damage-assessment");
+  const image = {
+    name: "example.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  };
+  await page.locator("input[type=file]").first().setInputFiles(image);
+  await page.getByLabel("Earlier image").setInputFiles(image);
+  await page.getByText(/0.0% of sampled pixels/).waitFor();
+  await page.getByText("Run AI Damage Analysis").click();
+  await page.getByText("Image test evidence").waitFor();
   for (const width of [1363, 390]) {
     await page.setViewportSize({ width, height: 936 });
     await page.goto(url + "/monitor");
@@ -185,12 +254,22 @@ try {
     "Describe the incident": "Test only",
   });
   await click("Submit Report");
+  await click("AI review");
+  await page
+    .getByText(/Review test/)
+    .first()
+    .waitFor();
   await click("Mark verified");
   await page.getByText("verified", { exact: true }).waitFor();
   await page.goto(url + "/victims");
   await click("Report Victim");
   await fill({ ...coords, "Describe the situation": "Example group" });
   await click("Submit Report");
+  await click("AI Prioritize");
+  await page
+    .getByText(/Test priority/)
+    .first()
+    .waitFor();
   await click("Start Rescue");
   await click("Mark Rescued");
   await page.getByText("rescued", { exact: true }).first().waitFor();
@@ -217,6 +296,11 @@ try {
   await page.getByText("Reports by hazard").waitFor();
   await page.getByLabel("Analytics region").selectOption("Northeast");
   await page.getByText("Earthquake", { exact: true }).waitFor();
+  await click("Generate AI Insights");
+  await page
+    .getByText(/Test summary/)
+    .first()
+    .waitFor();
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 850 });
     for (const path of [
@@ -244,5 +328,6 @@ try {
 } finally {
   await browser?.close();
   server.kill();
+  mock.close();
   await rm(dir, { recursive: true, force: true });
 }

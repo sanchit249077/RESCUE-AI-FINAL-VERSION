@@ -3,6 +3,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 const empty = [];
 export default function DisasterMap({
+  paths = empty,
   disasters = empty,
   incidents = empty,
   victims = empty,
@@ -53,7 +54,18 @@ export default function DisasterMap({
           .addTo(map)
           .bindPopup(popup);
       }
-    if (points.length)
+    paths
+      .slice()
+      .reverse()
+      .forEach((route, i) =>
+        L.polyline(route.line, {
+          color: i === paths.length - 1 ? "#2563eb" : "#64748b",
+          weight: 5,
+        }).addTo(map),
+      );
+    if (paths.length)
+      map.fitBounds(paths[0].line, { padding: [24, 24], maxZoom: 14 });
+    else if (points.length)
       map.fitBounds(points, { padding: [26, 26], maxZoom: 13, animate: false });
     else map.setView([23, 79], 4);
     const observer = new ResizeObserver(() => map.invalidateSize());
@@ -62,7 +74,7 @@ export default function DisasterMap({
       observer.disconnect();
       map.remove();
     };
-  }, [disasters, incidents, victims, resources]);
+  }, [disasters, incidents, victims, resources, paths]);
   return (
     <>
       <div

@@ -1,3 +1,4 @@
+import { Notices } from "./Dispatch";
 import Access from "./Access";
 import { Feed, FeedProvider, FeedStatus, inRegion } from "./Feed";
 import React, { lazy, Suspense, useEffect, useState } from "react";
@@ -158,12 +159,13 @@ function Shell({ health }) {
       <main className="max-w-screen-2xl mx-auto p-4 lg:p-8">
         {!["/", "/predictions"].includes(location.pathname) && (
           <aside className="mb-5 text-sm text-slate-600">
-            Planning only. No emergency dispatch.{" "}
+            Planning workspace. No automatic dispatch.{" "}
             {health.ai
               ? "AI sends inputs to OpenAI. Check suggestions independently."
               : "AI tools are offline. Monitoring works independently."}
           </aside>
         )}
+        <Notices />
         <Suspense fallback={<p>Loading…</p>}>
           <Routes>
             {pages.map(([path, , Page]) => (

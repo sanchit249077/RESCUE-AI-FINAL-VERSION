@@ -1,3 +1,4 @@
+import Insights from "./Insights";
 import { Feed, stamp, inRegion } from "./Feed";
 import { SnapshotButton } from "./Observations";
 import React, { useState, useEffect, useContext } from "react";
@@ -140,6 +141,13 @@ export default function Analytics() {
           </p>
         </Card>
       )}
+      <Insights
+        key={area + data?.checked}
+        types={types}
+        area={area}
+        feeds={feeds}
+        checked={data?.checked}
+      />
       <TeamAnalytics />
     </>
   );
