@@ -1,38 +1,83 @@
 # RescueAI
 
-A single-team planning prototype for recording disasters, reviewing incidents, tracking rescue reports and resources, drafting alerts, and exploring AI-assisted estimates. Use synthetic data for exercises. This app cannot contact emergency services or dispatch responders.
+**Author permission required.** Obtain the author’s express permission before using, copying, modifying, deploying or redistributing RescueAI. [Contact the author through GitHub](https://github.com/sanchit249077). Do not post passwords, email addresses or incident details in public issues.
 
-## Open the disaster monitor
+RescueAI is a disaster monitoring and response planning application focused on northeast India. It combines published hazard reports, airport observations and weather forecasts with a private team workspace.
 
-Run the local commands below, then visit [the public monitor](http://127.0.0.1:5173/monitor). It needs internet access, no sign-in and no AI key. The signed-in dashboard also shows the monitor above your separate team records. Only public feed data is returned by GET /api/monitor.
+**Emergency limits**  
+RescueAI does not predict earthquakes, issue official warnings, verify road safety, deliver emergency messages or dispatch responders. A blank map does not mean an area is safe. Follow local authorities and emergency services.
 
-- [USGS](https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php) supplies M2.5+ earthquake reports by occurrence time. Preliminary reports can change. The app does not forecast earthquakes.
-- [Global Disaster Awareness and Coordination System (GDACS)](https://www.gdacs.org/) supplies other hazard reports by modification time, including floods, tropical cyclones, wildfires, droughts and volcanoes when present. The latest source list can be incomplete. The app excludes GDACS earthquakes to avoid double counting. Records are deduplicated by source, type and event ID.
-- [NOAA Aviation Weather Center](https://aviationweather.gov/data/api/) supplies METAR observations from airports serving Guwahati, Shillong, Agartala, Imphal, Lengpui, Dimapur and Dibrugarh. Only reports no older than three hours are shown. A station may be missing. Open its row to see the original observation. Wind speed is converted from knots to km/h.
-- [Open-Meteo](https://open-meteo.com/) supplies the 24 hourly precipitation amounts and wind gusts used for the city comparisons. The sum and maximum are model forecasts. The editable comparison values are illustrative, not operational thresholds. Review the provider's license and usage limits before deployment.
+## Features
 
-The monitor looks back seven days. The default rectangle spans 21–30°N and 87–98°E around northeast India. The India region spans 6–38°N and 67–98°E. Both include neighbouring areas. These filters use points, so they can miss a storm or flood extending across a boundary. Select World to expand coverage. Select a report to focus its marker or follow its source link.
+| Screen | What you can do |
+| --- | --- |
+| Dashboard | View the past seven days of source reports on a map, filter by region and hazard, focus a marker, follow its source link and check when each feed was fetched. Review separate team counts and incident records. |
+| Monitor | Open the live map and weather panels at `/monitor` after sign-in. Download a JSON snapshot with timestamps, source links, observations and forecasts. The export excludes private team records. |
+| Predictions | Compare 24 hourly precipitation forecasts and peak wind gusts for eight northeastern cities. Adjust the example thresholds to highlight forecasts for review. Read nearby airport observations and their original METAR reports separately. |
+| Disaster tracking | Record an event’s location, type, severity, estimated population affected and risk score. Resolve or reopen a team record. The app keeps manual entries separate from external reports. |
+| Incidents | Submit a location, description, reporter details and optional image. Review submissions on the map, request optional AI suggestions and manually mark reports verified or rejected. |
+| Victims | Record groups needing help, their location, group size and vulnerability. Review optional AI priority suggestions and update rescue status from pending to in progress or rescued. |
+| Resources | Register teams, vehicles, equipment, supplies, shelter, food and water. Review suggested routes, record assignments, mark resources deployed and release them for reuse. |
+| Damage assessment | Upload imagery and request an AI estimate of damage, road blockages, affected infrastructure and relief priorities. A trained reviewer must check these estimates. |
+| Alerts | Draft messages by priority, region, intended audience and planned channels. Optional AI translation supports Hindi, Tamil, Telugu, Bengali, Marathi and Malayalam from English. Drafts do not send SMS, email, push or web notifications. |
+| Analytics | Compare fresh source reports by hazard, region and time. Review separate team charts for disaster type, severity, status, resources and reported rescue outcomes. |
+| Access | The administrator approves or revokes individual team addresses. Members cannot change permissions. |
+| Account | Use email and password, six-digit email verification, password recovery and sign-out. Optional Google sign-in requires a permitted address. |
 
-While the page is open it requests updates every five minutes. Newly appearing regional IDs trigger an in-app notice after the initial baseline. No background worker, text messages or emergency calls run when it is closed. USGS and METAR responses are cached for five minutes, GDACS for six and forecasts for thirty. A failed source retries on the next request after one minute. Cached event reports appear with a label for at most one hour after the last successful fetch. Failed forecasts are hidden. A recent fetch does not guarantee a complete or current upstream catalog.
+The interface supports desktop and mobile browsers. The map uses Leaflet and [OpenStreetMap](https://www.openstreetmap.org/copyright). Loading map tiles shares the requested map area and IP address with the tile provider.
 
-In a proxy environment with Node 24, set NODE_USE_ENV_PROXY=1 if required. For a live integration check set LIVE_FEEDS=1 when running npm run test:browser after building. The standard browser test uses simulated feed responses so it works offline.
+## Author and administrator access
 
-Select **Download public data (JSON)** below the map for a snapshot of all regions, feed status, source links, weather observations and forecasts. Times are Unix milliseconds. This export excludes private team records. Analytics counts fresh reports only and shows team metrics separately. Population, incident, victim and deployment totals come from team submissions.
+Permission to use the software comes from the author. The administrator controls access to a particular running installation. A public GitHub repository remains readable, and the application login cannot control independent copies of its source code.
 
-## Run locally
+1. The author or authorized operator sets the administrator password on the server. The reserved login is `admin@rescueai.local`. It cannot self-register or reset its password by email.
+2. Sign in and open **Access**. Enter the approved member’s email and select **Approve**. No invitation is sent automatically.
+3. The member selects **Create one** on the login page, registers using the exact approved address and completes email verification. Approval alone does not create an account.
+4. Select **Revoke** to block future authenticated requests, invalidate existing sessions and preserve the member’s records. Already downloaded files cannot be recalled.
+5. Optional `TEAM_EMAILS` entries are managed by the server operator. Remove these addresses from the environment and restart the server to withdraw that form of approval. Leave this setting empty to manage access solely from the Access page.
 
-Use Node.js 24 and npm from the repository root.
+All approved members can see and edit shared operational records. Sign-in, registration, password recovery, basic settings and health checks are reachable without a session. The monitor API, team records, uploads and integrations require an authenticated, approved account.
+
+## Local setup for authorized operators
+
+Use Node.js 24 and npm. Run these commands from the repository root.
 
 ```sh
 npm ci
+npm run setup:admin
 npm run dev
 ```
 
-Open http://127.0.0.1:5173/register and create a test account. Use a password with at least 10 characters and at most 72 bytes. Without SMTP the six-digit code and password reset links appear in the API terminal. Keep the terminal private. The local server generates a new session secret on restart unless JWT_SECRET is set.
+The setup command prompts twice without displaying your entry. It stores a bcrypt hash in the local, Git-ignored `.env` file. Use a long, unique password. Never commit the password, the hash or the environment file. To rotate the administrator password, rerun setup and restart the API. Each installation needs its own configuration.
 
-Use **Track a disaster** under Team records on the Dashboard to start. New stores contain no sample disasters. The three original seed entries are excluded from disaster queries without deleting stored data. Existing manual entries are still team-reported and need independent verification. The dashboard shows the latest 50 records per category. Reload to refresh. The map loads tiles from OpenStreetMap, which receives the viewed area and your IP.
+Open [the login screen](http://127.0.0.1:5173/login). The development API runs on port 4000. Without SMTP, verification codes and password reset links appear in the private API terminal. Team passwords require at least 10 characters and at most 72 bytes. Without a persistent `JWT_SECRET`, restarting the API ends team sessions. Administrator sessions always end on restart.
 
-## Verify
+Use **Track a disaster** on the dashboard to create team records. New installations contain no fictional disasters. Older sample entries are excluded without deleting the original stored data. Dashboard team totals use the latest 50 records per category. Reload to refresh manual records.
+
+## Sources and coverage
+
+| Provider | Data used | Successful response cache |
+| --- | --- | --- |
+| [USGS](https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php) | Magnitude 2.5 and above, by earthquake occurrence time. Preliminary reports can change. | 5 minutes |
+| [Global Disaster Awareness and Coordination System](https://www.gdacs.org/) | Recently updated floods, cyclones, wildfires, droughts, volcanoes and other supported hazards when present. GDACS earthquakes are excluded to avoid overlap with USGS. | 6 minutes |
+| [NOAA Aviation Weather Center](https://aviationweather.gov/data/api/) | Airport observations up to three hours old for Guwahati, Shillong, Agartala, Imphal, Lengpui, Dimapur and Dibrugarh. Wind is converted from knots to km/h. | 5 minutes |
+| [Open-Meteo](https://open-meteo.com/) | Modelled precipitation and gusts for Guwahati, Shillong, Gangtok, Agartala, Imphal, Itanagar, Aizawl and Kohima. | 30 minutes |
+
+Northeast covers 21–30°N and 87–98°E. India region covers 6–38°N and 67–98°E. Both include neighbouring areas. World shows all available reports. A point may lie outside a region even if the hazard affects it. Reports do not measure the number of people affected.
+
+While open, the app checks every five minutes and shows an in-app notice for new regional report IDs after the initial check. It does not monitor in the background after closing. Recent cached events can remain visible for up to an hour after a source fails. They carry a label and are excluded from current counts. Missing forecasts and observations are withheld. Display times use Indian Standard Time. Export timestamps use Unix milliseconds.
+
+## Configuration and storage
+
+See [env.example](env.example) for variable names. Preserve the private administrator setting when editing `.env`.
+
+- **Server** — Set `PORT`, `CLIENT_ORIGIN`, `JWT_SECRET`, `DATA_FILE` and `UPLOAD_DIR` as needed. The server stores JSON records and images on disk. Use one instance and back up both locations.
+- **Email** — Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and optionally `SMTP_FROM`. Use `SMTP_SECURE=true` for implicit TLS. Email is used for account verification and recovery.
+- **Google** — Set `GOOGLE_CLIENT_ID` and authorize the exact frontend origin in Google Cloud. Verified Gmail and Google Workspace accounts are subject to the same approval rules. Existing email accounts retain their original sign-in method.
+- **AI** — Set `OPENAI_API_KEY` and optionally `OPENAI_MODEL` for analysis and translation. Live monitoring works without an AI key. AI requests may transmit text, coordinates or images to OpenAI. Keep personal and sensitive information out of AI requests.
+- **Uploads** — JPEG, PNG and WebP images up to 5 MB are checked by file signature. The app does not scan for malware or automatically expire stored images.
+
+## Testing and deployment
 
 ```sh
 npm test
@@ -41,24 +86,10 @@ npm run test:browser
 npm audit
 ```
 
-The browser test needs Chromium at /usr/bin/chromium or CHROMIUM_PATH set to its executable. It uses a temporary database, blocks external HTTPS requests and exercises registration, incident review, rescue status, assignments, drafts, desktop and mobile layouts, and sign-out. Run npm start after building to serve everything from port 4000. For this mode set CLIENT_ORIGIN=http://127.0.0.1:4000 for local reset links.
+Browser tests require Chromium at `/usr/bin/chromium` or an executable path in `CHROMIUM_PATH`. They use a temporary database and test credentials. Set `LIVE_FEEDS=1` to check real sources and the JSON export. On Node 24, set `NODE_USE_ENV_PROXY=1` if the network requires an environment proxy.
 
-## Integrations and limits
+After building, `npm start` serves the UI and API together. Set `CLIENT_ORIGIN=http://127.0.0.1:4000` for local password recovery in this mode.
 
-- Configure SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and optionally SMTP_FROM for verification and password reset. Set SMTP_SECURE=true for implicit TLS. Alerts remain drafts. No SMS, push, email broadcast or web distribution service is connected.
-- Optional OPENAI_API_KEY enables analysis and translation. Check the model choice and costs before use. AI requests may send descriptions, locations and uploaded images to OpenAI. Never submit sensitive data. Review outputs independently. Estimates do not verify reports, forecast hazards reliably or confirm road access.
-- JPEG, PNG and WebP uploads are limited to 5 MB and checked by signature. The server stores images and JSON records on local disk. All authorized team members share visibility and editing permissions. No per-role access controls, image scanning or automatic retention policy are provided.
+For private staging, build with `docker build -t rescueai .`. Provide `ADMIN_PASSWORD_HASH` through the server’s private runtime configuration. Production also requires a random `JWT_SECRET` of at least 32 characters, an HTTPS `CLIENT_ORIGIN` and SMTP credentials. Use a writable persistent volume at `/storage`. Keep the service behind HTTPS. Check `/api/health`, test access revocation and verify recovery with an approved address.
 
-## Private staging
-
-Build with docker build -t rescueai . and run behind HTTPS with a writable persistent volume mounted at /storage. Supply environment variables at runtime. Keep the service private, use one instance and back up both data and uploads. Use fresh storage to avoid older demo users and simulated results. Never commit credentials or copy the local example file into the image.
-
-Production mode requires a random JWT_SECRET of at least 32 characters, comma-separated TEAM_EMAILS, an HTTPS CLIENT_ORIGIN, and SMTP credentials. Set CLIENT_ORIGIN to the external site origin without a trailing slash. Check /api/health after startup and test registration and password recovery with a permitted address. The API rate limits by connection IP. Review proxy settings before sharing a deployment.
-
-Before operational use, arrange a privacy and security review, role-based access, audit history, managed storage with recovery testing, reliable message delivery with receipts, and independent validation by response professionals.
-
-## Optional Google sign-in
-
-Set GOOGLE_CLIENT_ID to your Google web application client ID and add the exact frontend origin to the authorized JavaScript origins in Google Cloud. Restart the server. With no client ID the login and registration screens use email only. No Google client secret belongs in the browser.
-
-The Google flow accepts verified Gmail and Google Workspace accounts and enforces the same production team list. Existing email accounts keep their original sign-in method. Google accounts are identified by their Google subject ID. Credentials and accounts from Base44 are not imported.
+Before operational use, review data privacy, access roles, retention, backups, provider licensing and source coverage with the responsible team.

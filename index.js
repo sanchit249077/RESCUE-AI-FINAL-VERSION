@@ -38,19 +38,32 @@ const allowed = new Set(
     .map((x) => x.trim())
     .filter(Boolean),
 );
-const canJoin = (email) => !production || allowed.has(email);
+const adminEmail = "admin@rescueai.local";
+const adminHash = process.env.ADMIN_PASSWORD_HASH || "";
+const admin = adminHash
+  ? {
+      id: "owner",
+      email: adminEmail,
+      verified: true,
+      password_hash: adminHash,
+      version: crypto.randomUUID(),
+    }
+  : null;
+const canJoin = (email) =>
+  email !== adminEmail &&
+  (allowed.has(email) || store.approved.includes(email));
 if (
   production &&
   (!process.env.JWT_SECRET ||
     JWT_SECRET.length < 32 ||
-    !allowed.size ||
+    !admin ||
     !process.env.SMTP_HOST ||
     !process.env.SMTP_USER ||
     !process.env.SMTP_PASS ||
     !CLIENT_ORIGIN.startsWith("https://"))
 ) {
   throw new Error(
-    "Production requires JWT_SECRET (32+ characters), TEAM_EMAILS, HTTPS CLIENT_ORIGIN, and SMTP credentials",
+    "Production requires JWT_SECRET (32+ characters), ADMIN_PASSWORD_HASH, HTTPS CLIENT_ORIGIN, and SMTP credentials",
   );
 }
 const digest = (value) =>
@@ -133,6 +146,7 @@ const entityNames = [
   "Alert",
 ];
 const store = {
+  approved: [],
   users: [],
   disasters: [],
   incidentReports: [],
@@ -149,6 +163,7 @@ async function ensureStore() {
   try {
     const parsed = JSON.parse(await fs.readFile(DATA_FILE, "utf8"));
     for (const key of Object.keys(store)) {
+      if (key === "approved" && parsed[key] === undefined) continue;
       if (!Array.isArray(parsed[key])) throw Error("Invalid storage format");
       store[key] = parsed[key];
     }
@@ -198,11 +213,14 @@ function auth(req, res, next) {
     return res.status(401).json({ message: "Authentication required" });
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    const user = store.users.find((u) => u.id === payload.sub);
+    const user =
+      payload.sub === "owner"
+        ? admin
+        : store.users.find((u) => u.id === payload.sub);
     if (
       !user ||
       !user.verified ||
-      !canJoin(user.email) ||
+      (user !== admin && !canJoin(user.email)) ||
       (user.version || 0) !== payload.version
     )
       return res.status(401).json({ message: "Session expired" });
@@ -318,7 +336,7 @@ async function runLLM({ prompt, file_urls = [], response_json_schema }) {
 }
 
 const monitor = createMonitor();
-app.get("/api/monitor", async (_req, res) => res.json(await monitor()));
+app.get("/api/monitor", auth, async (_req, res) => res.json(await monitor()));
 app.get("/api/health", (_req, res) =>
   res.json({
     ok: true,
@@ -498,10 +516,12 @@ app.post("/api/auth/login", async (req, res, next) => {
       .trim()
       .toLowerCase();
     const password = String(req.body.password || "");
-    const user = store.users.find((u) => u.email === email);
+    const user =
+      email === adminEmail ? admin : store.users.find((u) => u.email === email);
     if (
       !user ||
-      !canJoin(email) ||
+      (user !== admin && !canJoin(email)) ||
+      Buffer.byteLength(password) > 72 ||
       !user.password_hash ||
       !(await bcrypt.compare(password, user.password_hash))
     )
@@ -515,6 +535,10 @@ app.post("/api/auth/login", async (req, res, next) => {
 });
 app.get("/api/auth/me", auth, (req, res) => res.json(safeUser(req.user)));
 app.post("/api/auth/logout", auth, async (req, res) => {
+  if (req.user === admin) {
+    admin.version = crypto.randomUUID();
+    return res.json({ ok: true });
+  }
   req.user.version = (req.user.version || 0) + 1;
   await persist();
   res.json({ ok: true });
@@ -563,6 +587,8 @@ app.post("/api/auth/reset-password", async (req, res, next) => {
     );
     if (!row) throw errorMessage("Invalid or expired reset token", 400);
     const user = store.users.find((u) => u.id === row.user_id);
+    if (!user || !canJoin(user.email))
+      throw errorMessage("Access not approved", 403);
     const hash = await bcrypt.hash(newPassword, 12);
     if (!store.resets.includes(row))
       throw errorMessage("Reset token already used");
@@ -578,11 +604,51 @@ app.post("/api/auth/reset-password", async (req, res, next) => {
 function safeUser(u) {
   return {
     id: u.id,
+    admin: u === admin,
     email: u.email,
     verified: u.verified,
     created_date: u.created_date,
   };
 }
+
+app.use("/api/access", auth, (req, res, next) => {
+  if (req.user !== admin)
+    return res.status(403).json({ message: "Administrator access required" });
+  next();
+});
+const permissions = () => ({
+  approved: [...store.approved].sort(),
+  configured: [...allowed].filter((e) => e !== adminEmail).sort(),
+});
+app.get("/api/access", (_req, res) => res.json(permissions()));
+app.post("/api/access", async (req, res) => {
+  const email =
+    typeof req.body?.email === "string"
+      ? req.body.email.trim().toLowerCase()
+      : "";
+  if (
+    email === adminEmail ||
+    email.length > 254 ||
+    !/^[-a-zA-Z0-9._+]+@[-a-zA-Z0-9.]+[.][a-zA-Z]{2,}$/.test(email) ||
+    typeof req.body.approve !== "boolean"
+  )
+    throw errorMessage("Enter a valid team email");
+  if (allowed.has(email))
+    throw errorMessage("This address is managed through TEAM_EMAILS", 409);
+  if (req.body.approve) {
+    if (!store.approved.includes(email)) store.approved.push(email);
+  } else {
+    store.approved = store.approved.filter((e) => e !== email);
+    const user = store.users.find((u) => u.email === email);
+    if (user) {
+      user.version = (user.version || 0) + 1;
+      store.resets = store.resets.filter((r) => r.user_id !== user.id);
+    }
+    store.otps = store.otps.filter((o) => o.email !== email);
+  }
+  await persist();
+  res.json(permissions());
+});
 
 for (const entity of entityNames) {
   app.get(`/api/entities/${entity}`, auth, (req, res, next) => {

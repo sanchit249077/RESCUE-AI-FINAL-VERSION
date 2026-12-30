@@ -46,7 +46,7 @@ export default function Login() {
           >
             Create one
           </Link>
-          <Link to="/monitor" className="block mt-4 text-blue-700 font-medium hover:underline">Open public disaster monitor →</Link>
+          <p className="mt-3">Registration requires author approval.</p>
         </>
       }
     >

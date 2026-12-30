@@ -1,3 +1,7 @@
+import bcrypt from "bcryptjs";
+import { randomUUID } from "node:crypto";
+const adminPassword = randomUUID();
+const adminHash = await bcrypt.hash(adminPassword, 4);
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -29,6 +33,8 @@ test("workspace integration", { timeout: 30000 }, async (t) => {
   const child = spawn(process.execPath, ["index.js"], {
     env: {
       ...process.env,
+      ADMIN_PASSWORD_HASH: adminHash,
+      TEAM_EMAILS: "",
       NODE_ENV: "test",
       PORT: "0",
       DEMO_MODE: "true",
@@ -75,11 +81,38 @@ test("workspace integration", { timeout: 30000 }, async (t) => {
   await api("auth/google", { credential: "sample" }, 503);
   const email = "planner@example.org",
     password = "not-a-real-credential";
+  await api("monitor", undefined, 401);
+  await api("access", undefined, 401);
+  await api("auth/register", { email, password }, 403);
+  const owner = "admin@rescueai.local";
+  await api("auth/register", { email: owner, password }, 403);
+  await api("auth/login", { email: owner, password: "wrong" }, 401);
+  const admin = await api("auth/login", {
+    email: owner,
+    password: adminPassword,
+  });
+  assert.equal(admin.user.admin, true);
+  token = admin.access_token;
+  await api("access", { email, approve: true });
   await api("auth/register", { email, password });
   await api("auth/login", { email, password }, 403);
   const otpCode = logs.match(/code is (\d+)/)[1];
   token = (await api("auth/verify-otp", { email, otpCode })).access_token;
   await api("auth/verify-otp", { email, otpCode }, 400);
+  await api("access", { email, approve: true }, 403);
+  const first = token;
+  token = admin.access_token;
+  await api("access", { email, approve: false });
+  token = first;
+  await api("auth/me", undefined, 401);
+  await api("monitor", undefined, 401);
+  token = admin.access_token;
+  await api("access", { email, approve: true });
+  await api("auth/logout", {});
+  await api("auth/me", undefined, 401);
+  token = first;
+  await api("auth/me", undefined, 401);
+  token = (await api("auth/login", { email, password })).access_token;
   assert.deepEqual(await api("entities/Disaster"), []);
   const incident = {
     title: "Test",

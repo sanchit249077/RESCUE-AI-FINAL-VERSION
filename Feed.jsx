@@ -1,3 +1,4 @@
+import {base44} from "./base44Client";
 import React, {
   createContext,
   useContext,
@@ -32,12 +33,7 @@ export function FeedProvider({ children }) {
     setBusy(true);
     const timer = setTimeout(() => abort.abort(), 22000);
     try {
-      const response = await fetch("/api/monitor", {
-        signal: abort.signal,
-        cache: "no-store",
-      });
-      if (!response.ok) throw Error();
-      const next = await response.json();
+      const next=await base44.app.monitor(abort.signal)
       let count = 0;
       for (const feed of next.feeds) {
         if (feed.status !== "ok") continue;

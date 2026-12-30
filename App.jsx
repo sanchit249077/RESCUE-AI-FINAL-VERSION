@@ -1,3 +1,4 @@
+import Access from "./Access";
 import { Feed, FeedProvider, FeedStatus, inRegion } from "./Feed";
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import {
@@ -27,7 +28,7 @@ import Login from "./Login";
 import Register from "./Register";
 import Forgot from "./ForgotPassword";
 import Reset from "./ResetPassword";
-const pages = [
+const standardPages = [
   ["/", "Dashboard", lazy(() => import("./Dashboard"))],
   ["/predictions", "Predictions", lazy(() => import("./Predictions"))],
   ["/incidents", "Incidents", lazy(() => import("./Incidents"))],
@@ -47,7 +48,7 @@ function Workspace() {
     if (!localStorage.getItem("base44_access_token"))
       return base44.auth.redirectToLogin();
     Promise.all([base44.auth.me(), fetch("/api/health").then((r) => r.json())])
-      .then(([, h]) => setHealth(h))
+      .then(([user, h]) => setHealth({ ...h, admin: user.admin }))
       .catch((e) => {
         if (e.status === 401) base44.auth.logout(true);
         else setHealth(null);
@@ -71,6 +72,9 @@ function Shell({ health }) {
   const { data, error } = React.useContext(Feed);
   const location = useLocation();
   const count = data?.events.filter((e) => inRegion(e) && !e.stale).length;
+  const pages = health.admin
+    ? [...standardPages, ["/access", "Access", Access]]
+    : standardPages;
   const icons = [
     LayoutDashboard,
     Brain,
@@ -80,6 +84,7 @@ function Shell({ health }) {
     AlertTriangle,
     Siren,
     BarChart3,
+    ShieldAlert,
   ];
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 lg:pl-64">
@@ -164,6 +169,7 @@ function Shell({ health }) {
             {pages.map(([path, , Page]) => (
               <Route key={path} path={path} element={<Page />} />
             ))}
+            <Route path="/monitor" element={<MonitorPage />} />
             <Route path="*" element={<Navigate replace to="/" />} />
           </Routes>
         </Suspense>
@@ -174,21 +180,9 @@ function Shell({ health }) {
 const PublicMonitor = lazy(() => import("./Dashboard"));
 function MonitorPage() {
   return (
-    <FeedProvider>
-      <main className="min-h-screen bg-slate-50 p-4 lg:p-8">
-        <div className="max-w-screen-xl mx-auto">
-          <div className="flex items-center gap-2 mb-6 font-bold">
-            <ShieldAlert className="text-red-500" /> RescueAI{" "}
-            <NavLink className="ml-auto text-sm text-blue-700" to="/login">
-              Team login
-            </NavLink>
-          </div>
-          <Suspense fallback="Loading monitor…">
-            <PublicMonitor publicOnly />
-          </Suspense>
-        </div>
-      </main>
-    </FeedProvider>
+    <Suspense fallback="Loading monitor…">
+      <PublicMonitor publicOnly />
+    </Suspense>
   );
 }
 export default function App() {
@@ -213,7 +207,6 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/monitor" element={<MonitorPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<Forgot />} />

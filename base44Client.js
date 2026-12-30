@@ -27,7 +27,9 @@ function entityApi(name) {
 }
 
 export const base44 = {
+  access:{list:()=>request('/access'),change:(email,approve)=>request('/access',{method:'POST',body:JSON.stringify({email,approve})})},
   app: {
+    monitor:signal=>request('/monitor',{signal,cache:'no-store'}),
     getPublicSettings: () => request('/public-settings'),
   },
   auth: {

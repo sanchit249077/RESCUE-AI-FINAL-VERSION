@@ -1,3 +1,7 @@
+import bcrypt from "bcryptjs";
+import { randomUUID } from "node:crypto";
+const adminPassword = randomUUID();
+const adminHash = await bcrypt.hash(adminPassword, 4);
 import { chromium } from "playwright-core";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm, readFile } from "node:fs/promises";
@@ -8,6 +12,8 @@ const dir = await mkdtemp(tmpdir() + "/rescue-ui-");
 const server = spawn(process.execPath, ["index.js"], {
   env: {
     ...process.env,
+    ADMIN_PASSWORD_HASH: adminHash,
+    TEAM_EMAILS: "",
     PORT: "0",
     NODE_ENV: "test",
     DATA_FILE: dir + "/db",
@@ -35,9 +41,47 @@ try {
     console.log(e.message);
   });
   await page.route("https://**/*", (r) => r.abort());
+  const time = Date.now();
+  const sample = {
+    feeds: ["USGS", "GDACS", "Open-Meteo"].map((name) => ({
+      name,
+      status: name === "Open-Meteo" ? "unavailable" : "ok",
+      at: time,
+    })),
+    events: [
+      {
+        id: "test",
+        source: "USGS",
+        type: "Earthquake",
+        name: "Test earthquake",
+        time,
+        latitude: 26,
+        longitude: 92,
+        status: "Reviewed",
+        url: "https://earthquake.usgs.gov/",
+        location_name: "Test area",
+      },
+    ],
+    weather: [],
+    observations: [],
+    checked: time,
+  };
+  if (process.env.LIVE_FEEDS !== "1")
+    await page.route("**/api/monitor", (r) => r.fulfill({ json: sample }));
+  await page.goto(url + "/monitor");
+  await page.waitForURL("**/login?returnTo=*");
+  await page.fill("#email", "admin@rescueai.local");
+  await page.fill("#password", adminPassword);
+  await page.click("button[type=submit]");
+  await page.waitForURL(url + "/monitor");
+  await page.getByRole("link", { name: "Access", exact: true }).waitFor();
+  await page.goto(url + "/access");
+  await page.getByLabel("Team email").fill("test@example.org");
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await page.getByText("test@example.org", { exact: true }).waitFor();
   if (process.env.LIVE_FEEDS === "1") {
     await page.goto(url + "/monitor");
-    await page.getByText("Feeds connected").waitFor({ timeout: 25000 });
+    await page.getByRole("main").getByText("Feeds connected").waitFor({ timeout: 25000 });
     await page.getByLabel("Map region").selectOption("World");
     await page.locator("article a").first().waitFor();
     const liveCount = await page.locator("article").count();
@@ -70,32 +114,8 @@ try {
 
     await page.getByText("Guwahati", { exact: true }).waitFor();
   }
-  const time = Date.now();
-  const sample = {
-    feeds: ["USGS", "GDACS", "Open-Meteo"].map((name) => ({
-      name,
-      status: name === "Open-Meteo" ? "unavailable" : "ok",
-      at: time,
-    })),
-    events: [
-      {
-        id: "test",
-        source: "USGS",
-        type: "Earthquake",
-        name: "Test earthquake",
-        time,
-        latitude: 26,
-        longitude: 92,
-        status: "Reviewed",
-        url: "https://earthquake.usgs.gov/",
-        location_name: "Test area",
-      },
-    ],
-    weather: [],
-    observations: [],
-    checked: time,
-  };
-  await page.route("**/api/monitor", (r) => r.fulfill({ json: sample }));
+  if (process.env.LIVE_FEEDS === "1")
+    await page.route("**/api/monitor", (r) => r.fulfill({ json: sample }));
   for (const width of [1363, 390]) {
     await page.setViewportSize({ width, height: 936 });
     await page.goto(url + "/monitor");
@@ -124,6 +144,7 @@ try {
     );
   }
   await page.setViewportSize({ width: 1280, height: 850 });
+  await page.evaluate(() => localStorage.clear());
   await page.fill("#email", "test@example.org");
   for (const selector of ["#password", "#confirm"])
     await page.fill(selector, "example-password");
