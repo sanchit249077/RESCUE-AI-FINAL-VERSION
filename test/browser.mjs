@@ -14,6 +14,7 @@ const server = spawn(process.execPath, ["index.js"], {
     UPLOAD_DIR: dir + "/images",
     SMTP_USER: "",
     SMTP_HOST: "",
+    GOOGLE_CLIENT_ID: "",
     OPENAI_API_KEY: "",
     DEMO_MODE: "true",
   },
@@ -35,7 +36,21 @@ try {
     console.log(e.message);
   });
   await page.route("https://**/*", (r) => r.abort());
-  await page.goto(url + "/register");
+  for (const width of [1363, 390]) {
+    await page.setViewportSize({ width, height: 936 });
+    await page.goto(url + "/login");
+    await page.getByText("Welcome back").waitFor();
+    await page.getByText("Forgot password?").click();
+    await page.getByText("Send reset link").waitFor();
+    await page.getByText("Back to log in").click();
+    await page.getByText("Create one").click();
+    await page.getByText("Create your account").waitFor();
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+  }
+  await page.setViewportSize({ width: 1280, height: 850 });
   await page.fill("#email", "test@example.org");
   for (const selector of ["#password", "#confirm"])
     await page.fill(selector, "example-password");

@@ -1,21 +1,39 @@
 import React from "react";
 import { ShieldPlus } from "lucide-react";
-export default function AuthLayout({ title, subtitle, children, footer }) {
+import GoogleSignIn from "./GoogleSignIn";
+
+export default function AuthLayout({
+  icon: Icon = ShieldPlus,
+  title,
+  subtitle,
+  children,
+  footer,
+  providers = false,
+}) {
   return (
-    <main className="min-h-screen bg-slate-100 grid place-items-center p-4">
-      <div className="w-full max-w-md">
-        <div className="flex items-center gap-2 font-bold tracking-tight text-2xl justify-center mb-6">
-          <ShieldPlus className="text-red-600" />
-          RescueAI
-        </div>
-        <section className="bg-white rounded-2xl shadow-sm border p-6 sm:p-9">
-          <h1 className="text-2xl font-bold">{title}</h1>
-          <p className="text-slate-500 mb-6">{subtitle}</p>
+    <main className="account-page min-h-screen bg-white grid place-items-center px-4 py-10">
+      <div className="w-full min-w-0 max-w-md">
+        <header className="mb-10 text-center">
+          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-primary text-primary-foreground">
+            <Icon size={28} aria-hidden="true" />
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+          {subtitle && (
+            <p className="mt-2 text-muted-foreground break-words">{subtitle}</p>
+          )}
+        </header>
+        <section
+          aria-label={title}
+          className="rounded-2xl bg-card border p-5 sm:p-8 shadow-sm"
+        >
+          {providers && <GoogleSignIn />}
           {children}
-          <div className="mt-6 text-center text-sm text-slate-600">
+        </section>
+        {footer && (
+          <div className="mt-6 text-center text-sm text-muted-foreground">
             {footer}
           </div>
-        </section>
+        )}
       </div>
     </main>
   );

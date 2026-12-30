@@ -1,3 +1,4 @@
+import { OAuth2Client } from "google-auth-library";
 import { rateLimit } from "express-rate-limit";
 import { validateRecord, checkOutput, checkInput } from "./validation.js";
 import "dotenv/config";
@@ -98,6 +99,7 @@ app.use(
   [
     "/api/auth/register",
     "/api/auth/login",
+    "/api/auth/google",
     "/api/auth/forgot-password",
     "/api/auth/resend-otp",
     "/api/auth/verify-otp",
@@ -109,6 +111,7 @@ app.use("/api/auth", (req, res, next) => {
   if (
     req.method === "POST" &&
     !req.path.startsWith("/logout") &&
+    req.path !== "/google" &&
     req.path !== "/reset-password"
   ) {
     const email = req.body?.email;
@@ -356,10 +359,64 @@ app.get("/api/health", (_req, res) =>
     time: now(),
   }),
 );
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+const googleClient = googleClientId ? new OAuth2Client(googleClientId) : null;
+app.post("/api/auth/google", async (req, res) => {
+  if (!googleClient) throw errorMessage("Google sign-in is disabled", 503);
+  const credential = req.body?.credential;
+  if (typeof credential !== "string" || !credential || credential.length > 8192)
+    throw errorMessage("Missing or invalid credential");
+  let claims;
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: googleClientId,
+    });
+    claims = ticket.getPayload();
+  } catch {
+    throw errorMessage("Google verification failed", 401);
+  }
+  const email = claims?.email?.toLowerCase();
+  if (
+    !claims?.sub ||
+    !email ||
+    claims.email_verified !== true ||
+    (!email.endsWith("@gmail.com") && !claims.hd) ||
+    !canJoin(email)
+  )
+    throw errorMessage(
+      "Use an approved Gmail or Google Workspace account",
+      403,
+    );
+  let user = store.users.find((u) => u.googleSubject === claims.sub);
+  if (user && (user.email !== email || !user.verified))
+    throw errorMessage("Account changed. Contact your administrator.", 403);
+  if (!user) {
+    if (store.users.some((u) => u.email === email))
+      throw errorMessage(
+        "This email is already registered. Use your original sign-in method.",
+        409,
+      );
+    user = {
+      id: id("usr"),
+      googleSubject: claims.sub,
+      email,
+      verified: true,
+      created_date: now(),
+    };
+    store.users.push(user);
+    await persist();
+  }
+  res.json({ access_token: sign(user), user: safeUser(user) });
+});
 app.get("/api/public-settings", (_req, res) =>
   res.json({
     id: "rescueai-local",
-    public_settings: { auth_required: true, providers: ["email"] },
+    public_settings: {
+      auth_required: true,
+      providers: googleClient ? ["email", "google"] : ["email"],
+      googleClientId: googleClientId || null,
+    },
   }),
 );
 
@@ -476,6 +533,7 @@ app.post("/api/auth/login", async (req, res, next) => {
     if (
       !user ||
       !canJoin(email) ||
+      !user.password_hash ||
       !(await bcrypt.compare(password, user.password_hash))
     )
       throw errorMessage("Invalid email or password", 401);

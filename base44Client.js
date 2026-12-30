@@ -43,7 +43,7 @@ export const base44 = {
     setToken: (token) => { localStorage.setItem(TOKEN_KEY, token); localStorage.setItem('token', token); },
     resetPasswordRequest: (email) => request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
     resetPassword: (payload) => request('/auth/reset-password', { method: 'POST', body: JSON.stringify(payload) }),
-    loginWithProvider: () => { throw new ApiError('Google sign-in is not configured in the local backend. Use email/password.', 501); },
+    loginWithGoogle: (credential) => request('/auth/google', { method: 'POST', body: JSON.stringify({credential}) }),
     logout: async (redirect) => {
       try {await request('/auth/logout',{method:'POST',body:'{}'})}catch{/* Always clear the local session. */}
       localStorage.removeItem(TOKEN_KEY); localStorage.removeItem('token');

@@ -39,3 +39,9 @@ Build with docker build -t rescueai . and run behind HTTPS with a writable persi
 Production mode requires a random JWT_SECRET of at least 32 characters, comma-separated TEAM_EMAILS, an HTTPS CLIENT_ORIGIN, SMTP credentials and DEMO_MODE=false. Set CLIENT_ORIGIN to the external site origin without a trailing slash. Check /api/health after startup and test registration and password recovery with a permitted address. The API rate limits by connection IP. Review proxy settings before sharing a deployment.
 
 Before operational use, arrange a privacy and security review, role-based access, audit history, managed storage with recovery testing, reliable message delivery with receipts, and independent validation by response professionals.
+
+## Optional Google sign-in
+
+Set GOOGLE_CLIENT_ID to your Google web application client ID and add the exact frontend origin to the authorized JavaScript origins in Google Cloud. Restart the server. With no client ID the login and registration screens use email only. No Google client secret belongs in the browser.
+
+The Google flow accepts verified Gmail and Google Workspace accounts and enforces the same production team list. Existing email accounts keep their original sign-in method. Google accounts are identified by their Google subject ID. Credentials and accounts from Base44 are not imported.

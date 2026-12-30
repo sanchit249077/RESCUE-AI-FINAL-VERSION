@@ -123,6 +123,7 @@ export default function Register() {
   return (
     <AuthLayout
       icon={UserPlus}
+      providers
       title="Create your account"
       subtitle="Sign up to get started"
       footer={

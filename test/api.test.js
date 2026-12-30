@@ -36,6 +36,7 @@ test("workspace integration", { timeout: 30000 }, async (t) => {
       UPLOAD_DIR: dir + "/images",
       SMTP_HOST: "",
       SMTP_USER: "",
+      GOOGLE_CLIENT_ID: "",
       OPENAI_API_KEY: "",
     },
     stdio: ["ignore", "pipe", "inherit"],
@@ -67,6 +68,11 @@ test("workspace integration", { timeout: 30000 }, async (t) => {
     return data;
   }
   await api("auth/me", undefined, 401);
+  assert.equal(
+    (await api("public-settings")).public_settings.googleClientId,
+    null,
+  );
+  await api("auth/google", { credential: "sample" }, 503);
   const email = "planner@example.org",
     password = "not-a-real-credential";
   await api("auth/register", { email, password });

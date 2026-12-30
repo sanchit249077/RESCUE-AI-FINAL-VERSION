@@ -90,3 +90,14 @@
     @apply bg-background text-foreground font-body;
   }
 }
+
+
+.account-page form input {
+  @apply rounded-md text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary;
+}
+.account-page form button[type="submit"] {
+  @apply bg-primary rounded-md text-sm text-primary-foreground shadow-sm transition-colors hover:bg-primary/90;
+}
+.account-page a:focus-visible, .account-page button:focus-visible {
+  @apply outline outline-2 outline-offset-4 outline-primary;
+}
