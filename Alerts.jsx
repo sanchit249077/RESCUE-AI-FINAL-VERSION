@@ -82,7 +82,7 @@ export default function Alerts() {
         languages.find((l) => l.code === form.language)?.label || "English";
       let finalMessage = form.message;
 
-      if (form.language !== "en") {
+      if (import.meta.env.VITE_PREVIEW !== "true" && form.language !== "en") {
         const res = await base44.integrations.Core.InvokeLLM({
           prompt: `Translate this emergency alert message to ${langLabel}. Keep it clear, urgent, and simple. Return only the translated message:\n\n${form.message}`,
         });
@@ -278,7 +278,7 @@ export default function Alerts() {
               </div>
             </div>
 
-            {form.language !== "en" && (
+            {import.meta.env.VITE_PREVIEW === "true" ? <p className="text-xs">Write the draft in the selected language. Automatic translation and delivery are off.</p> : form.language !== "en" && (
               <div className="flex items-center gap-2 text-xs text-violet-600 p-2 rounded-lg bg-violet-50">
                 <Languages className="w-3.5 h-3.5" /> Message will be
                 auto-translated to{" "}

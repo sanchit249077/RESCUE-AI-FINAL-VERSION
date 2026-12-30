@@ -26,6 +26,7 @@ export function WeatherPanel() {
             >
               Open-Meteo
             </a>
+            {data?.feeds.some(f => f.via === "browser") && " · fetched directly by your browser"}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">

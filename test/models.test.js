@@ -48,8 +48,10 @@ test("weather outlook uses forecast values and keeps missing discharge and humid
   const result = await outlook(
     from,
     sample({
+      ...from,
       hourly,
       hourly_units: {
+        time: "unixtime",
         precipitation: "mm",
         wind_gusts_10m: "km/h",
         temperature_2m: "°C",
@@ -63,4 +65,15 @@ test("weather outlook uses forecast values and keeps missing discharge and humid
   assert.equal(result.periods[0].humidity, null);
   assert.deepEqual(result.discharge, []);
   await assert.rejects(outlook(from, sample({}), now));
+});
+
+test("rejects another location's forecast", async () => {
+  const now = Date.now();
+  const model = {
+    latitude: 55, longitude: 10,
+    hourly_units: { time: "unixtime", precipitation: "mm", wind_gusts_10m: "km/h",
+      soil_moisture_0_to_1cm: "m³/m³", temperature_2m: "°C", relative_humidity_2m: "%" },
+    hourly: { time: Array.from({length:48}, (_,i) => now / 1000 + i*3600) },
+  };
+  await assert.rejects(outlook(from, sample(model), now));
 });

@@ -232,7 +232,7 @@ export default function Incidents() {
                         {i.ai_verification}
                       </p>
                     )}
-                    {i.status === "pending" && (
+                    {import.meta.env.VITE_PREVIEW !== "true" && i.status === "pending" && (
                       <button
                         onClick={() => verifyIncident(i)}
                         disabled={verifying === i.id}

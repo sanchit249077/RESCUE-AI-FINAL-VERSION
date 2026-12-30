@@ -7,6 +7,14 @@ RescueAI is a disaster monitoring and response planning application focused on n
 **Emergency limits**  
 RescueAI does not predict earthquakes, issue official warnings, verify road safety or dispatch responders. Outbound alert delivery is locked by default. In an emergency in India, call [112](https://www.mha.gov.in/emergency-response-support-system-erss/) directly. A blank map does not mean an area is safe. Follow local authorities and emergency services.
 
+## Free admin preview
+
+This branch supports a temporary preview with `VITE_PREVIEW=true` at build time and `RESCUE_PREVIEW=true` at runtime. Keep both flags enabled together. Use only test records and images. Local files can disappear on idle shutdown, restart or deployment. The paid Docker template is separate.
+
+The preview disables registration, AI calls and outgoing alerts. The analytics summary counts fresh source reports locally. Field reports, victim status and resource assignments require manual input. Image comparison highlights visual changes only. No emergency department receives these records.
+
+When the server cannot fetch a forecast, the browser can request the eight public city coordinates directly from Open-Meteo. A user-requested outlook can also send the selected coordinates directly to Open-Meteo. These requests expose the browser IP to the provider and omit app credentials and referrer. A direct result is labelled on screen. A missing forecast never counts as zero rainfall.
+
 ## Features
 
 | Screen | What you can do |

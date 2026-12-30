@@ -1,3 +1,4 @@
+import { restoreForecast } from "./hazardFeeds";
 import {base44} from "./base44Client";
 import React, {
   createContext,
@@ -31,9 +32,10 @@ export function FeedProvider({ children }) {
     const abort = new AbortController();
     controller.current = abort;
     setBusy(true);
-    const timer = setTimeout(() => abort.abort(), 22000);
+    const timer = setTimeout(() => abort.abort(), 30000);
     try {
-      const next=await base44.app.monitor(abort.signal)
+      const snapshot = await base44.app.monitor(abort.signal);
+      const next = await restoreForecast(snapshot, abort.signal);
       let count = 0;
       for (const feed of next.feeds) {
         if (feed.status !== "ok") continue;

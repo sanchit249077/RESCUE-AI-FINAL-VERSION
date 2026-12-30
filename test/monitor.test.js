@@ -5,6 +5,7 @@ import {
   parseEvents,
   parseObservations,
   parseWeather,
+  restoreForecast,
   sites,
 } from "../hazardFeeds.js";
 const at = Date.UTC(2026, 5, 2, 12);
@@ -137,4 +138,22 @@ test("weather observations keep calm wind, reject expired or mismatched reports 
   );
   assert.throws(() => parseObservations([reading], at + 4 * 3600000));
   assert.throws(() => parseObservations([{ ...reading, icaoId: "VEAT" }], at));
+});
+
+test("browser recovery uses public city coordinates only and validates freshness", async () => {
+  const snapshot = { feeds: [{ name: "Open-Meteo", status: "unavailable" }], weather: [] };
+  const restored = await restoreForecast(snapshot, undefined, async (url, options) => {
+    assert.equal(new URL(url).origin, "https://api.open-meteo.com");
+    assert.equal(options.credentials, "omit");
+    assert.equal(options.referrerPolicy, "no-referrer");
+    assert.equal(options.headers, undefined);
+    return { ok: true, json: async () => weather };
+  }, () => at);
+  assert.equal(restored.weather.length, 8);
+  assert.equal(restored.feeds[0].via, "browser");
+  assert.equal(restored.feeds[0].serverStatus, "unavailable");
+  assert.equal(await restoreForecast(snapshot, undefined, async () => ({
+    ok: true, json: async () => weather,
+  }), () => at + 7200000), snapshot);
+  assert.equal(await restoreForecast(restored, undefined, null), restored);
 });

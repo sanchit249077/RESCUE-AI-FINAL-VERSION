@@ -111,8 +111,8 @@ Respond in JSON:
   return (
     <div>
       <PageHeader
-        title="Victim Detection & Prioritization"
-        subtitle="AI-powered rescue prioritization based on vulnerability and severity"
+        title="Victim reports and rescue status"
+        subtitle="Manually reported cases. Review urgency and rescue status with field teams."
         icon={Users}
         actions={
           <button
@@ -159,14 +159,14 @@ Respond in JSON:
           <h2 className="font-semibold text-slate-800 mb-2">
             Rescue reports · review order
           </h2>
-          <label className="text-sm block mb-3">
+          {import.meta.env.VITE_PREVIEW !== "true" && <label className="text-sm block mb-3">
             <input
               type="checkbox"
               checked={rank}
               onChange={(e) => setRank(e.target.checked)}
             />{" "}
             Sort by suggested score. Review unscored reports too.
-          </label>
+          </label>}
           {sorted.length === 0 ? (
             <Card className="p-6">
               <EmptyState icon={Users} title="No victim reports" />
@@ -223,7 +223,7 @@ Respond in JSON:
                       </p>
                     )}
                     <div className="flex flex-wrap items-center gap-2 mt-3">
-                      {v.ai_priority == null && (
+                      {import.meta.env.VITE_PREVIEW !== "true" && v.ai_priority == null && (
                         <button
                           onClick={() => prioritize(v)}
                           disabled={prioritizing === v.id}

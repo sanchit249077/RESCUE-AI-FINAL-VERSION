@@ -31,6 +31,20 @@ export default function Insights({ types, area, feeds, checked }) {
       setBusy(false);
     }
   }
+  if (import.meta.env.VITE_PREVIEW === "true") {
+    const active = feeds.filter(f => f.status === "ok");
+    const total = types.reduce((n, t) => n + t.count, 0);
+    const leaders = types.filter(t => t.count === types[0]?.count);
+    return <Card className="p-5 mb-6">
+      <h2 className="font-semibold">Seven-day report summary · {area}</h2>
+      <p className="text-sm mt-2">{active.length
+        ? total + " reports across " + types.length + " hazard types."
+        : "No current event feeds available."}</p>
+      {total > 0 && <p className="text-sm">Most reported · {leaders.map(t => t.type).join(", ")} ({leaders[0].count}{leaders.length > 1 ? " each" : ""})</p>}
+      <p className="text-xs mt-2 text-slate-600">{active.length}/2 event feeds available
+        {checked && " · " + stamp(checked)}. Counts exclude stale records and do not measure severity.</p>
+    </Card>;
+  }
   return (
     <Card className="p-5 mb-6">
       <div className="flex items-center justify-between flex-wrap gap-3">

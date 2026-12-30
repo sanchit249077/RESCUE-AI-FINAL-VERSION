@@ -223,7 +223,7 @@ export default function Monitor() {
         {feeds.map((f) => (
           <span key={f.name}>
             <b>{f.name}</b> · {f.status === "ok" ? "fetched" : f.status}{" "}
-            {f.at && stamp(f.at)}
+            {f.at && stamp(f.at)}{f.via === "browser" && " · direct browser fetch"}
           </span>
         ))}
       </div>

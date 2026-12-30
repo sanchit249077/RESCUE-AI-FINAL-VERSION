@@ -1,5 +1,6 @@
 import React, { useState, useContext } from "react";
 import { Feed, stamp } from "./Feed";
+import { outlook } from "./models";
 import { base44 } from "./base44Client";
 import { Card } from "./shared";
 const hazards = {
@@ -64,8 +65,18 @@ export default function Forecast() {
     setError("");
     setResult(null);
     try {
-      const model =
-        kind === "Earthquake" ? null : await base44.models.forecast(point);
+      let model = null;
+      if (kind !== "Earthquake") {
+        try {
+          model = await base44.models.forecast(point);
+        } catch (err) {
+          if (![502, 503, 504].includes(err.status)) throw err;
+          model = await outlook(point, (url, options) => fetch(url, {
+            ...options, credentials: "omit", referrerPolicy: "no-referrer",
+          }));
+          model.direct = true;
+        }
+      }
       setResult({ point, location: fields.location, model });
     } catch (err) {
       setError(err.message);
@@ -144,7 +155,7 @@ export default function Forecast() {
           </div>
           <p className="text-xs text-slate-600">
             Coordinates determine the location. Weather requests share only
-            these coordinates with Open-Meteo. Earthquake checks use the
+            these coordinates with Open-Meteo. Your browser may fetch forecasts directly if the server cannot. Earthquake checks use the
             existing USGS feed.
           </p>
           <button
@@ -167,6 +178,7 @@ export default function Forecast() {
         {error && <p role="alert">{error}</p>}
         {result && (
           <>
+            {result.model?.direct && <p>Forecast retrieved directly from Open-Meteo.</p>}
             {result.model?.periods.map((period) => (
               <div key={period.start} className="mb-3 border rounded-lg p-3">
                 <p className="text-xs mb-1 text-slate-500">

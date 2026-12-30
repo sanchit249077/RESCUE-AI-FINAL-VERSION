@@ -64,8 +64,8 @@ export default function DamageAssessment() {
   return (
     <div>
       <PageHeader
-        title="AI-Based Damage Assessment"
-        subtitle="Computer vision analysis of satellite & drone imagery for damage detection"
+        title="Damage assessment"
+        subtitle="Compare aligned satellite or drone images. Confirm damage with field observations."
         icon={AlertTriangle}
       />
 
@@ -106,7 +106,7 @@ export default function DamageAssessment() {
                 />
               </div>
               <div className="flex items-center gap-2">
-                <button
+                {import.meta.env.VITE_PREVIEW !== "true" && <button
                   onClick={analyze}
                   disabled={loading}
                   className="flex-1 py-3 rounded-xl bg-gradient-to-r from-red-500 to-orange-500 text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-50 hover:shadow-lg transition-all"
@@ -121,7 +121,7 @@ export default function DamageAssessment() {
                       <Brain className="w-4 h-4" /> Run AI Damage Analysis
                     </>
                   )}
-                </button>
+                </button>}
                 <label className="px-4 py-3 rounded-xl bg-slate-100 text-slate-600 text-sm font-semibold cursor-pointer hover:bg-slate-200">
                   Replace
                   <input
@@ -174,7 +174,7 @@ export default function DamageAssessment() {
                 <AlertTriangle className="w-6 h-6 text-slate-400" />
               </div>
               <p className="text-sm text-slate-500">
-                Upload imagery and run analysis to see damage assessment.
+                Select a current image, then compare an earlier image below. Red pixels indicate visual changes only.
               </p>
             </div>
           )}

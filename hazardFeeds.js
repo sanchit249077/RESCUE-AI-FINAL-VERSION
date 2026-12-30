@@ -116,7 +116,8 @@ export function parseWeather(data, now) {
     const h = site?.hourly,
       units = site?.hourly_units;
     requireData(
-      Math.abs(site?.latitude - latitude) < 0.6 &&
+      Number.isFinite(site?.latitude) && Number.isFinite(site?.longitude) &&
+        Math.abs(site?.latitude - latitude) < 0.6 &&
         Math.abs(site?.longitude - longitude) < 0.6,
     );
     requireData(
@@ -274,4 +275,24 @@ export function createMonitor(fetcher = fetch, clock = Date.now) {
       weather: feeds[2].status === "ok" ? feeds[2].rows : [],
     };
   };
+}
+
+// Browser fallback for the same eight public grid points. Never send app credentials.
+export async function restoreForecast(snapshot, signal, fetcher = fetch, clock = Date.now) {
+  const feed = snapshot.feeds.find(f => f.name === "Open-Meteo");
+  if (!feed || feed.status === "ok" || signal?.aborted) return snapshot;
+  try {
+    const response = await fetcher(sources[2][1], {
+      credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
+      signal, cache: "no-store",
+    });
+    requireData(response.ok);
+    const json = await response.json();
+    const at = clock();
+    const weather = parseWeather(json, at);
+    return { ...snapshot, weather, feeds: snapshot.feeds.map(f => f === feed
+      ? { ...f, status: "ok", at, via: "browser", serverStatus: f.status } : f) };
+  } catch {
+    return snapshot;
+  }
 }

@@ -106,6 +106,9 @@ export async function outlook(point, fetcher = fetch, now = Date.now()) {
       fetcher,
     ).catch(() => null),
   ]);
+  check(Number.isFinite(model?.latitude) && Number.isFinite(model?.longitude) &&
+    Math.abs(model.latitude - lat) <= 0.6 && Math.abs(model.longitude - lon) <= 0.6 &&
+    model.hourly_units?.time === "unixtime");
   const h = model?.hourly;
   check(
     h?.time?.length === 48 &&
@@ -140,6 +143,8 @@ export async function outlook(point, fetcher = fetch, now = Date.now()) {
   });
   const flow = river?.daily;
   const discharge =
+    Number.isFinite(river?.latitude) && Number.isFinite(river?.longitude) &&
+    Math.abs(river.latitude - lat) <= 0.6 && Math.abs(river.longitude - lon) <= 0.6 &&
     river?.daily_units?.river_discharge === "m³/s" &&
     flow?.time?.length === 7 &&
     flow.time[0] === new Date(now).toISOString().slice(0, 10) &&
