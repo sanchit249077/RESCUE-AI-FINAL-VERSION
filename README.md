@@ -15,6 +15,14 @@ The preview disables registration, AI calls and outgoing alerts. The analytics s
 
 When the server cannot fetch a forecast, the browser can request the eight public city coordinates directly from Open-Meteo. A user-requested outlook can also send the selected coordinates directly to Open-Meteo. These requests expose the browser IP to the provider and omit app credentials and referrer. A direct result is labelled on screen. A missing forecast never counts as zero rainfall.
 
+## Free tools in the preview
+
+- **Dashboard** — Switch to the NASA GIBS NOAA-20 VIIRS layer and choose a UTC date. Images can have gaps or cloud cover and may predate event markers. Device notifications are opt-in for the current session and cover newly seen Northeast reports only while the page is running.
+- **Incidents, Victims and Resources** — Select Locate this device to start a local watch. Use coordinates copies a reading to the form and stops the watch. Review the accuracy before submitting. GPS is optional.
+- **Predictions** — Experimental seven-neighbour rainfall regression uses 92 completed days of Open-Meteo model history. The 30-day chronological test compares mean absolute error with repeating the previous day. Model values are not ground truth. No disaster prediction or emergency decision should rely on this experiment.
+- **Analytics** — Local history keeps up to 30 daily snapshots of rolling seven-day public counts on this browser. Download an encrypted .rescue backup before losing temporary data. Restore into an empty preview using the same JWT_SECRET. Rotating that secret makes archives unreadable. No passwords, tokens or standalone uploads are exported. Use only synthetic team data.
+- **Local collection** — With Node 24, run `npm run watch:feeds` on your own computer to check public feeds every five minutes even when the browser is closed. Stop with Ctrl+C. Run `npm run watch:feeds -- --once` for one check. The latest usable daily snapshots are kept in `data/public-history` for 30 days. The computer must be awake and online. This command does not call Render or send alerts.
+
 ## Features
 
 | Screen | What you can do |

@@ -1,3 +1,5 @@
+import Backup from "./Backup";
+import History from "./History";
 import Insights from "./Insights";
 import { Feed, stamp, inRegion } from "./Feed";
 import { SnapshotButton } from "./Observations";
@@ -148,6 +150,8 @@ export default function Analytics() {
         feeds={feeds}
         checked={data?.checked}
       />
+      <History />
+      {import.meta.env.VITE_PREVIEW==="true" && <Backup />}
       <TeamAnalytics />
     </>
   );

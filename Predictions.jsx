@@ -1,3 +1,4 @@
+import Rainfall from "./Rainfall";
 import Forecast from "./Forecast";
 import Observations from "./Observations";
 import React, { useContext, useState } from "react";
@@ -127,6 +128,7 @@ export default function Predictions() {
         }
       />
       <Forecast />
+      <Rainfall />
       <Observations />
       <WeatherPanel />
       <p className="text-sm text-slate-600">

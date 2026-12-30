@@ -15,7 +15,7 @@ import ReportMap from "./ReportMap";
 import { WeatherPanel } from "./Predictions";
 
 export default function Monitor() {
-  const { data, refresh, busy, error } = useContext(Feed);
+  const { data, refresh, busy, error, notice, toggle } = useContext(Feed);
   const [area, setArea] = useState("Northeast"),
     [kind, setKind] = useState("All types"),
     [focus, setFocus] = useState(null);
@@ -220,6 +220,8 @@ export default function Monitor() {
         aria-live="polite"
       >
         <SnapshotButton />
+        <button className="font-semibold text-blue-700 underline" onClick={toggle} aria-pressed={notice==="on"}>Device notifications · {notice}</button>
+        <span>New Northeast reports only while the app is open. No messages to departments.</span>
         {feeds.map((f) => (
           <span key={f.name}>
             <b>{f.name}</b> · {f.status === "ok" ? "fetched" : f.status}{" "}

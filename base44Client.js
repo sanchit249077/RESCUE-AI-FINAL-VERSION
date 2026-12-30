@@ -13,7 +13,7 @@ async function request(path, options = {}) {
   const headers = { ...(options.headers || {}) };
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (!(options.body instanceof FormData))
+  if (!headers["Content-Type"] && !(options.body instanceof FormData))
     headers["Content-Type"] = "application/json";
   const res = await fetch(`${API}${path}`, {
     ...options,
@@ -92,6 +92,8 @@ export const base44 = {
       }),
   },
   app: {
+    backup:()=>request("/backup",{cache:"no-store"}),
+    restore:(body)=>request("/backup",{method:"POST",headers:{"Content-Type":"text/plain"},body}),
     monitor: (signal) => request("/monitor", { signal, cache: "no-store" }),
     getPublicSettings: () => request("/public-settings"),
   },

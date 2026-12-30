@@ -1,3 +1,4 @@
+import LocationFix from "./LocationFix";
 import { Feed, stamp } from "./Feed";
 import { km } from "./Forecast";
 import React, { useState, useEffect } from "react";
@@ -347,6 +348,7 @@ function ReportForm({ onCreated }) {
           value={form.location_name}
           onChange={(e) => setForm({ ...form, location_name: e.target.value })}
         />
+        <LocationFix setForm={setForm} />
         <input
           className="px-3 py-2 rounded-lg border border-slate-200 text-sm"
           placeholder="Latitude"

@@ -1,5 +1,6 @@
+import { addSnapshot } from "./history";
 import { restoreForecast } from "./hazardFeeds";
-import {base44} from "./base44Client";
+import { base44 } from "./base44Client";
 import React, {
   createContext,
   useContext,
@@ -21,10 +22,48 @@ export const stamp = (time) =>
     minute: "2-digit",
     hour12: false,
   }) + " IST";
+const historyKey = "rescueai-public-counts-v1";
 export function FeedProvider({ children }) {
   const [data, setData] = useState(null),
     [busy, setBusy] = useState(true),
     [error, setError] = useState(false);
+  const [history, setHistory] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(historyKey) || "[]");
+      return saved
+        .filter(
+          (r) =>
+            Number.isFinite(r?.checked) &&
+            r.checked > Date.now() - 30 * 86400000 &&
+            [r.USGS, r.GDACS].every((v) => v === null || Number.isInteger(v)),
+        )
+        .slice(0, 30);
+    } catch {
+      return [];
+    }
+  });
+  const saved = useRef(history),
+    notify = useRef(false);
+  const [storageError, setStorageError] = useState(false),
+    [notice, setNotice] = useState("off");
+  const toggle = async () => {
+    if (notify.current) {
+      notify.current = false;
+      setNotice("off");
+      return;
+    }
+    try {
+      if (
+        !("Notification" in window) ||
+        (await Notification.requestPermission()) !== "granted"
+      )
+        throw Error();
+      notify.current = true;
+      setNotice("on");
+    } catch {
+      setNotice("unavailable");
+    }
+  };
   const seen = useRef(new Map()),
     controller = useRef();
   const refresh = useCallback(async () => {
@@ -53,6 +92,25 @@ export function FeedProvider({ children }) {
           title: count + " new regional report" + (count === 1 ? "" : "s"),
           description: "Review the dashboard and source reports.",
         });
+      if (count && notify.current) {
+        try {
+          new Notification("RescueAI · regional reports", {
+            body: count + " new public reports. Open the dashboard to review.",
+            tag: "rescue-regional",
+          });
+        } catch {
+          notify.current = false;
+          setNotice("unavailable");
+        }
+      }
+      saved.current = addSnapshot(saved.current, next);
+      setHistory(saved.current);
+      try {
+        localStorage.setItem(historyKey, JSON.stringify(saved.current));
+        setStorageError(false);
+      } catch {
+        setStorageError(true);
+      }
       setData(next);
       setError(false);
     } catch {
@@ -87,7 +145,19 @@ export function FeedProvider({ children }) {
           ? "Partial coverage"
           : "Feeds unavailable";
   return (
-    <Feed.Provider value={{ data, busy, refresh, status, error }}>
+    <Feed.Provider
+      value={{
+        data,
+        busy,
+        refresh,
+        status,
+        error,
+        history,
+        storageError,
+        notice,
+        toggle,
+      }}
+    >
       {children}
     </Feed.Provider>
   );

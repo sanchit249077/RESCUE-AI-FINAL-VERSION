@@ -1,3 +1,4 @@
+import { archives } from "./backup.js";
 import { routes, outlook } from "./models.js";
 import { departments } from "./departments.js";
 import { mountDelivery } from "./delivery.js";
@@ -696,6 +697,35 @@ app.post("/api/access", async (req, res) => {
   await persist();
   res.json(permissions());
 });
+
+if (preview && process.env.JWT_SECRET) {
+  const archive = archives(JWT_SECRET,UPLOAD_DIR);
+  const records=()=>Object.fromEntries(entityNames.map(k=>[k,getCollection(k)]));
+  const count=()=>entityNames.reduce((n,k)=>n+getCollection(k).length,0);
+  app.use("/api/backup",auth,throttle(8),(req,res,next)=>req.user===admin?next():res.sendStatus(403));
+  app.get("/api/backup",async(_req,res)=>{
+    try {
+      const n=count();
+      if(!n)return res.status(400).json({message:"No team records to back up."});
+      res.json({count:n,archive:await archive.save(records())});
+    } catch {res.status(400).json({message:"Backup failed. Check attached images and the size limit."})}
+  });
+  app.post("/api/backup",express.text({type:"text/plain",limit:"17mb"}),async(req,res)=>{
+    const conflict=()=>res.status(409).json({message:"Restore requires an empty workspace. No records replaced."});
+    if(count())return conflict();
+    try {
+      const decoded=archive.read(req.body);
+      for(const kind of entityNames){
+        for(const {id,created_date,updated_date,...row} of decoded.records[kind])validateRecord(kind,row);
+      }
+      await archive.restoreImages(decoded);
+      if(count())return conflict();
+      for(const kind of entityNames) store[normalizeEntityName(kind)]=decoded.records[kind];
+      await persist();
+      res.json({count:count()});
+    } catch {res.status(400).json({message:"Restore failed. Check the file and workspace key."})}
+  });
+}
 
 for (const entity of entityNames) {
   app.get(`/api/entities/${entity}`, auth, (req, res, next) => {
