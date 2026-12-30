@@ -73,7 +73,7 @@ function Shell({ health }) {
   const { data, error } = React.useContext(Feed);
   const location = useLocation();
   const count = data?.events.filter((e) => inRegion(e) && !e.stale).length;
-  const pages = health.admin
+  const pages = health.admin && !health.preview
     ? [...standardPages, ["/access", "Access", Access]]
     : standardPages;
   const icons = [
@@ -165,6 +165,9 @@ function Shell({ health }) {
               : "AI tools are offline. Monitoring works independently."}
           </aside>
         )}
+        {health.preview && <aside className="mb-4 rounded-lg bg-amber-50 text-amber-950 p-3 text-sm">
+          Admin preview · Temporary records may disappear after inactivity. Use test data only. Delivery is disabled.
+        </aside>}
         <Notices />
         <Suspense fallback={<p>Loading…</p>}>
           <Routes>
@@ -210,9 +213,9 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<Forgot />} />
-        <Route path="/reset-password" element={<Reset />} />
+        <Route path="/register" element={import.meta.env.VITE_PREVIEW === "true" ? <Navigate to="/login" replace /> : <Register />} />
+        <Route path="/forgot-password" element={import.meta.env.VITE_PREVIEW === "true" ? <Navigate to="/login" replace /> : <Forgot />} />
+        <Route path="/reset-password" element={import.meta.env.VITE_PREVIEW === "true" ? <Navigate to="/login" replace /> : <Reset />} />
         <Route path="*" element={<Workspace />} />
       </Routes>
       {message && (

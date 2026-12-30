@@ -34,10 +34,10 @@ export default function Login() {
   return (
     <AuthLayout
       icon={LogIn}
-      providers
+      providers={import.meta.env.VITE_PREVIEW !== "true"}
       title="Welcome back"
       subtitle="Log in to your account"
-      footer={
+      footer={import.meta.env.VITE_PREVIEW === "true" ? <p>Admin preview · Temporary data only. Alerts are disabled.</p> :
         <>
           Don't have an account?{" "}
           <Link
@@ -78,9 +78,9 @@ export default function Login() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="password">Password</Label>
-            <Link to="/forgot-password" className="text-xs text-primary hover:underline">
+            {import.meta.env.VITE_PREVIEW !== "true" && <Link to="/forgot-password" className="text-xs text-primary hover:underline">
               Forgot password?
-            </Link>
+            </Link>}
           </div>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />

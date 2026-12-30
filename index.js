@@ -30,7 +30,12 @@ const UPLOAD_DIR = path.resolve(
 );
 const JWT_SECRET =
   process.env.JWT_SECRET || crypto.randomBytes(48).toString("hex");
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://127.0.0.1:5173";
+const preview = process.env.RESCUE_PREVIEW === "true";
+if (preview) {
+  process.env.ENABLE_ALERT_DELIVERY = "false";
+  process.env.ENABLE_DEPARTMENT_EMAIL = "false";
+}
+const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || process.env.RENDER_EXTERNAL_URL || "http://127.0.0.1:5173";
 
 const production = process.env.NODE_ENV === "production";
 
@@ -53,7 +58,7 @@ const admin = adminHash
     }
   : null;
 const canJoin = (email) =>
-  email !== adminEmail &&
+  !preview && email !== adminEmail &&
   !departments.some((d) => d.email === email) &&
   (allowed.has(email) || store.approved.includes(email));
 if (
@@ -61,9 +66,7 @@ if (
   (!process.env.JWT_SECRET ||
     JWT_SECRET.length < 32 ||
     !admin ||
-    !process.env.SMTP_HOST ||
-    !process.env.SMTP_USER ||
-    !process.env.SMTP_PASS ||
+    (!preview && (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS)) ||
     !CLIENT_ORIGIN.startsWith("https://"))
 ) {
   throw new Error(
@@ -75,6 +78,13 @@ const digest = (value) =>
 const otp = () => String(crypto.randomInt(100000, 1000000));
 
 const app = express();
+if (process.env.RENDER === "true") app.set("trust proxy", 1);
+if (preview) {
+  const deny = (_req, res) => res.status(403).json({ message: "Disabled in the admin-only preview." });
+  app.use("/api/auth", (req, res, next) =>
+    ["/login", "/logout", "/me"].includes(req.path.toLowerCase()) ? next() : deny(req, res));
+  app.use(["/api/access", "/api/dispatch/approve"], deny);
+}
 app.use(
   cors({
     origin: CLIENT_ORIGIN.split(",").map((s) => s.trim()),
@@ -300,7 +310,7 @@ mountDelivery({
 });
 
 let aiClient = null;
-if (process.env.OPENAI_API_KEY)
+if (!preview && process.env.OPENAI_API_KEY)
   aiClient = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY,
     timeout: 45000,
@@ -375,13 +385,14 @@ app.get("/api/monitor", auth, async (_req, res) => res.json(await monitor()));
 app.get("/api/health", (_req, res) =>
   res.json({
     ok: true,
+    preview,
     service: "RescueAI backend",
 
     ai: Boolean(aiClient),
     time: now(),
   }),
 );
-const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+const googleClientId = !preview && process.env.GOOGLE_CLIENT_ID?.trim();
 const googleClient = googleClientId ? new OAuth2Client(googleClientId) : null;
 app.post("/api/auth/google", async (req, res) => {
   if (!googleClient) throw errorMessage("Google sign-in is disabled", 503);
