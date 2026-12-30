@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "./shared";
+import { Input } from "./shared";
+import { Label } from "./shared";
 import { Lock, Loader2, AlertTriangle } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 
@@ -71,10 +71,10 @@ export default function ResetPassword() {
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
               id="password"
-              type="password"
+              type="password" minLength={10} title="Use at least 10 characters"
               autoComplete="new-password"
               autoFocus
-              placeholder="••••••••"
+              placeholder="At least 10 characters"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="pl-10 h-12"
@@ -88,9 +88,9 @@ export default function ResetPassword() {
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
               id="confirm"
-              type="password"
+              type="password" minLength={10} title="Use at least 10 characters"
               autoComplete="new-password"
-              placeholder="••••••••"
+              placeholder="At least 10 characters"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="pl-10 h-12"
@@ -112,3 +112,4 @@ export default function ResetPassword() {
     </AuthLayout>
   );
 }
+

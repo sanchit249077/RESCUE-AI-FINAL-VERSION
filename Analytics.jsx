@@ -90,12 +90,12 @@ Respond in JSON:
     );
   }
 
-  const typeData = ["flood", "landslide", "earthquake", "cyclone", "wildfire"].map((type) => ({
+  const typeData = [...new Set(disasters.map(d=>d.type))].map((type) => ({
     type: type.charAt(0).toUpperCase() + type.slice(1),
     count: disasters.filter((d) => d.type === type).length,
   })).filter((t) => t.count > 0);
 
-  const severityData = ["low", "moderate", "high", "critical"].map((sev) => ({
+  const severityData = [...new Set(disasters.map(d=>d.severity))].map((sev) => ({
     name: sev,
     value: disasters.filter((d) => d.severity === sev).length,
   })).filter((s) => s.value > 0);

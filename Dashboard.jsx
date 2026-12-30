@@ -1,3 +1,4 @@
+import DisasterForm from "./DisasterForm"
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { PageHeader, StatCard, StatusBadge, Card, EmptyState } from "@/components/shared";
@@ -48,15 +49,16 @@ export default function Dashboard() {
   return (
     <div>
       <PageHeader
-        title="Real-Time Monitoring Dashboard"
-        subtitle="Live disaster tracking, GIS mapping, and situational awareness"
+        title="Response overview"
+        subtitle="Review the latest 50 records in each category."
         icon={LayoutDashboard}
       />
 
+      <DisasterForm refresh={loadData}/>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard label="Active Disasters" value={activeDisasters.length} icon={AlertTriangle} accent="red" trend="Requiring immediate response" />
-        <StatCard label="People Affected" value={totalAffected.toLocaleString()} icon={Users} accent="amber" trend="Across all active zones" />
-        <StatCard label="Pending Incidents" value={pendingIncidents} icon={Radio} accent="violet" trend="Awaiting AI verification" />
+        <StatCard label="People Affected" value={totalAffected.toLocaleString()} icon={Users} accent="amber" trend="Across tracked zones" />
+        <StatCard label="Pending Incidents" value={pendingIncidents} icon={Radio} accent="violet" trend="Awaiting review" />
         <StatCard label="Deployed Resources" value={deployedResources} icon={Package} accent="blue" trend="Teams & units in field" />
       </div>
 
@@ -64,9 +66,9 @@ export default function Dashboard() {
         <div className="xl:col-span-2">
           <Card className="p-4">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-semibold text-slate-800">Live Disaster Map</h2>
+              <h2 className="font-semibold text-slate-800">Response map</h2>
               <span className="flex items-center gap-1.5 text-xs text-slate-500">
-                <Activity className="w-3.5 h-3.5 text-emerald-500" /> Real-time
+                <Activity className="w-3.5 h-3.5 text-emerald-500" /> Snapshot
               </span>
             </div>
             <DisasterMap disasters={disasters} incidents={incidents} resources={resources} victims={victims} height="480px" />
@@ -74,7 +76,7 @@ export default function Dashboard() {
         </div>
 
         <Card className="p-4">
-          <h2 className="font-semibold text-slate-800 mb-3">Active Disasters</h2>
+          <h2 className="font-semibold text-slate-800 mb-3">Tracked disasters</h2>
           <div className="space-y-3 max-h-[480px] overflow-y-auto pr-1">
             {disasters.length === 0 ? (
               <EmptyState icon={AlertTriangle} title="No disasters tracked" />
@@ -87,12 +89,13 @@ export default function Dashboard() {
                       <p className="text-xs text-slate-500">{d.location_name}</p>
                     </div>
                     <StatusBadge value={d.status} />
+                    <button className="text-xs text-blue-700" onClick={async()=>{await base44.entities.Disaster.update(d.id,{status:d.status==="resolved"?"active":"resolved"});loadData()}}>{d.status==="resolved"?"Reopen":"Resolve"}</button>
                   </div>
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-slate-500 capitalize">{d.type}</span>
                     <div className="flex items-center gap-2">
                       <StatusBadge value={d.severity} />
-                      <span className="text-slate-400">Risk: {d.risk_score || "—"}</span>
+                      <span className="text-slate-400">Risk: {d.risk_score ?? "—"}</span>
                     </div>
                   </div>
                   {d.risk_score && (
@@ -134,7 +137,7 @@ export default function Dashboard() {
 
         <Card className="p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold text-slate-800">Victim Rescue Priority</h2>
+            <h2 className="font-semibold text-slate-800">Recent victim reports</h2>
             <Users className="w-4 h-4 text-slate-400" />
           </div>
           <div className="space-y-3">

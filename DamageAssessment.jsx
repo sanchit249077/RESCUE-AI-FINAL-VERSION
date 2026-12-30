@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { PageHeader, Card, StatusBadge } from "@/components/shared";
 import { AlertTriangle, Loader2, Upload, Image as ImageIcon, Brain, Building2, Route as Road, Users } from "lucide-react";
-import { Image } from "@/components/ui/image";
+import { Image } from "./shared";
 import { useToast } from "@/components/ui/use-toast";
 
 export default function DamageAssessment() {
@@ -90,7 +90,7 @@ Respond in JSON:
                 <ImageIcon className="w-6 h-6 text-slate-400" />
               </div>
               <p className="text-sm font-medium text-slate-600">Upload satellite or drone image</p>
-              <p className="text-xs text-slate-400 mt-1">JPG, PNG up to 10MB</p>
+              <p className="text-xs text-slate-400 mt-1">JPEG, PNG or WebP up to 5 MB</p>
               <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files[0] && handleUpload(e.target.files[0])} />
             </label>
           ) : (

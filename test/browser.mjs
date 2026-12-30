@@ -1,0 +1,135 @@
+import { chromium } from "playwright-core";
+import { spawn } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { once } from "node:events";
+import assert from "node:assert/strict";
+const dir = await mkdtemp(tmpdir() + "/rescue-ui-");
+const server = spawn(process.execPath, ["index.js"], {
+  env: {
+    ...process.env,
+    PORT: "0",
+    NODE_ENV: "test",
+    DATA_FILE: dir + "/db",
+    UPLOAD_DIR: dir + "/images",
+    SMTP_USER: "",
+    SMTP_HOST: "",
+    OPENAI_API_KEY: "",
+    DEMO_MODE: "true",
+  },
+});
+let log = "";
+server.stdout.on("data", (b) => (log += b));
+await once(server.stdout, "data");
+const url = "http://127.0.0.1:" + log.match(/localhost:(\d+)/)[1];
+let browser;
+try {
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
+  });
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on("pageerror", (e) => {
+    errors.push(e.message);
+    console.log(e.message);
+  });
+  await page.route("https://**/*", (r) => r.abort());
+  await page.goto(url + "/register");
+  await page.fill("#email", "test@example.org");
+  for (const selector of ["#password", "#confirm"])
+    await page.fill(selector, "example-password");
+  await page.click("button[type=submit]");
+  await page.waitForSelector("input[data-input-otp]");
+  await page.fill("input[data-input-otp]", log.match(/code is (\d+)/)[1]);
+  await page.getByRole("button", { name: "Verify", exact: true }).click();
+  await page.waitForSelector(".leaflet-container");
+  await page.click("summary");
+  for (const [name, value] of Object.entries({
+    name: "Practice scenario",
+    type: "flood",
+    location_name: "Example",
+    latitude: "28",
+    longitude: "77",
+    affected_population: "200",
+    risk_score: "20",
+  }))
+    await page.fill("[name=" + name + "]", value);
+  await page.click("form button");
+  await page.getByText("Practice scenario", { exact: true }).first().waitFor();
+  const click = (name) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  const fill = async (entries) => {
+    for (const [key, value] of Object.entries(entries))
+      await page.getByPlaceholder(key).fill(value);
+  };
+  const coords = {
+    "Location name": "Exercise area",
+    Latitude: "25",
+    Longitude: "76",
+  };
+  await page.goto(url + "/incidents");
+  await click("New Report");
+  await fill({
+    ...coords,
+    Title: "Exercise report",
+    "Describe the incident": "Test only",
+  });
+  await click("Submit Report");
+  await click("Mark verified");
+  await page.getByText("verified", { exact: true }).waitFor();
+  await page.goto(url + "/victims");
+  await click("Report Victim");
+  await fill({ ...coords, "Describe the situation": "Example group" });
+  await click("Submit Report");
+  await click("Start Rescue");
+  await click("Mark Rescued");
+  await page.getByText("rescued", { exact: true }).first().waitFor();
+  await page.goto(url + "/resources");
+  await click("Add Resource");
+  await fill({ ...coords, "Resource name": "Training vehicle" });
+  await click("Register Resource");
+  await click("Assign");
+  await click("Mark deployed");
+  await click("Release resource");
+  await page
+    .getByRole("button", { name: "Assign", exact: true })
+    .first()
+    .waitFor();
+  await page.goto(url + "/alerts");
+  await fill({
+    "e.g. Evacuation": "Exercise draft",
+    "Alert message": "Example only",
+    "e.g. Mumbai": "Exercise area",
+  });
+  await click("Save draft");
+  await page.getByText("Exercise draft", { exact: true }).waitFor();
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const path of [
+      "/",
+      "/incidents",
+      "/resources",
+      "/victims",
+      "/alerts",
+      "/analytics",
+      "/predictions",
+      "/damage-assessment",
+    ]) {
+      await page.goto(url + path, { waitUntil: "domcontentloaded" });
+      await page.waitForSelector("h1");
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      );
+      console.log(width, path, overflow);
+      if (overflow > 1) errors.push(path + " overflows at " + width);
+    }
+  }
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.waitForSelector("#password");
+  assert.deepEqual(errors, []);
+} finally {
+  await browser?.close();
+  server.kill();
+  await rm(dir, { recursive: true, force: true });
+}

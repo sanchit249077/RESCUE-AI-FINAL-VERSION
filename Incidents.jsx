@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { PageHeader, Card, StatusBadge, EmptyState } from "@/components/shared";
+import {Image} from "./shared";
 import DisasterMap from "@/components/DisasterMap";
 import { Radio, Loader2, MapPin, CheckCircle, XCircle, Plus, Image as ImageIcon, Upload } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
@@ -34,7 +35,7 @@ Title: ${incident.title}
 Description: ${incident.description}
 Type: ${incident.type}
 Location: ${incident.location_name} (${incident.latitude}, ${incident.longitude})
-Reporter: ${incident.reporter_name || "Anonymous"}
+
 
 Respond in JSON:
 {
@@ -60,11 +61,11 @@ Respond in JSON:
       });
 
       await base44.entities.IncidentReport.update(incident.id, {
-        status: res.recommended_status,
-        severity: res.assessed_severity,
-        ai_verification: `${res.verification_notes} (Confidence: ${res.confidence_percent}%)`,
+        
+        
+        ai_verification: `Suggested severity: ${res.assessed_severity}. ${res.verification_notes} (Confidence: ${res.confidence_percent}%)`,
       });
-      toast({ title: "Incident verified by AI", description: `Status: ${res.recommended_status}, Confidence: ${res.confidence_percent}%` });
+      toast({ title: "Review suggestion ready", description: `Status: ${res.recommended_status}, Confidence: ${res.confidence_percent}%` });
       loadIncidents();
     } finally {
       setVerifying(null);
@@ -83,7 +84,7 @@ Respond in JSON:
     <div>
       <PageHeader
         title="Crowdsourced Incident Reporting"
-        subtitle="Citizen reports with AI-based authenticity verification"
+        subtitle="Citizen reports with human verification"
         icon={Radio}
         actions={
           <button
@@ -110,7 +111,7 @@ Respond in JSON:
               <Card key={i.id} className="p-4 hover:shadow-md transition-shadow">
                 <div className="flex items-start gap-4">
                   {i.image_url ? (
-                    <img src={i.image_url} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0" />
+                    <Image src={i.image_url} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0" />
                   ) : (
                     <div className="w-16 h-16 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
                       <ImageIcon className="w-6 h-6 text-slate-400" />
@@ -124,11 +125,12 @@ Respond in JSON:
                       </div>
                       <StatusBadge value={i.status} />
                     </div>
-                    <div className="flex items-center gap-3 mt-2 text-xs text-slate-400">
+                    <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-slate-400">
                       <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {i.location_name}</span>
                       <span className="capitalize">{i.type.replace("_", " ")}</span>
                       <StatusBadge value={i.severity} />
                     </div>
+                    {i.status==="pending" && <div className="flex gap-3 text-sm font-semibold mt-3">{["verified","rejected"].map(status=><button className="text-blue-700" key={status} onClick={async()=>{await base44.entities.IncidentReport.update(i.id,{status});loadIncidents()}}>Mark {status}</button>)}</div>}
                     {i.ai_verification && (
                       <p className="text-xs text-slate-500 mt-2 p-2 rounded-lg bg-slate-50 border border-slate-100">
                         <span className="font-semibold text-slate-600">AI:</span> {i.ai_verification}
@@ -140,7 +142,7 @@ Respond in JSON:
                         disabled={verifying === i.id}
                         className="mt-2 px-3 py-1.5 rounded-lg bg-violet-50 text-violet-700 text-xs font-semibold flex items-center gap-1.5 hover:bg-violet-100 disabled:opacity-50"
                       >
-                        {verifying === i.id ? <><Loader2 className="w-3 h-3 animate-spin" /> Verifying...</> : <><CheckCircle className="w-3 h-3" /> AI Verify</>}
+                        {verifying === i.id ? <><Loader2 className="w-3 h-3 animate-spin" /> Reviewing…</> : <><CheckCircle className="w-3 h-3" /> AI review</>}
                       </button>
                     )}
                   </div>
@@ -210,7 +212,7 @@ function ReportForm({ onCreated }) {
       </div>
       <button
         onClick={submit}
-        disabled={saving || !form.title || !form.description || !form.location_name || !form.latitude}
+        disabled={saving || !form.title || !form.description || !form.location_name || !form.latitude || !form.longitude}
         className="mt-4 px-4 py-2 rounded-xl bg-red-500 text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-2"
       >
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} Submit Report

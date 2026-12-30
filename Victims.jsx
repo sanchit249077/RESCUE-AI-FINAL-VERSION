@@ -54,7 +54,7 @@ Respond in JSON:
       });
 
       await base44.entities.VictimReport.update(victim.id, {
-        ai_priority: res.ai_priority,
+        ai_priority: Math.round(res.ai_priority),
         ai_recommendation: res.ai_recommendation,
       });
       toast({ title: "Priority assessed", description: `AI Priority Score: ${res.ai_priority}/100` });
@@ -97,7 +97,7 @@ Respond in JSON:
 
       {showForm && <VictimForm onCreated={() => { setShowForm(false); loadVictims(); }} />}
 
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <StatCard label="Pending Rescue" value={pending} icon={AlertTriangle} accent="red" />
         <StatCard label="In Progress" value={inProgress} icon={Loader2} accent="amber" />
         <StatCard label="Rescued" value={rescued} icon={CheckCircle} accent="emerald" />
@@ -137,7 +137,7 @@ Respond in JSON:
                         <span className="font-semibold text-violet-700">AI:</span> {v.ai_recommendation}
                       </p>
                     )}
-                    <div className="flex items-center gap-2 mt-3">
+                    <div className="flex flex-wrap items-center gap-2 mt-3">
                       {!v.ai_priority && (
                         <button onClick={() => prioritize(v)} disabled={prioritizing === v.id} className="px-3 py-1.5 rounded-lg bg-violet-50 text-violet-700 text-xs font-semibold flex items-center gap-1.5 hover:bg-violet-100 disabled:opacity-50">
                           {prioritizing === v.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Brain className="w-3 h-3" />} AI Prioritize
@@ -181,7 +181,7 @@ function VictimForm({ onCreated }) {
         people_count: parseInt(form.people_count),
         status: "pending",
       });
-      toast({ title: "Victim report filed", description: "AI will assess priority shortly." });
+      toast({ title: "Victim report filed", description: "Review this report and update its status." });
       onCreated();
     } finally {
       setSaving(false);
@@ -202,7 +202,7 @@ function VictimForm({ onCreated }) {
         </select>
         <input className="px-3 py-2 rounded-lg border border-slate-200 text-sm" placeholder="Reporter name" value={form.reporter_name} onChange={(e) => setForm({ ...form, reporter_name: e.target.value })} />
       </div>
-      <button onClick={submit} disabled={saving || !form.description || !form.location_name || !form.latitude} className="mt-4 px-4 py-2 rounded-xl bg-red-500 text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
+      <button onClick={submit} disabled={saving || !form.description || !form.location_name || !form.latitude || !form.longitude} className="mt-4 px-4 py-2 rounded-xl bg-red-500 text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} Submit Report
       </button>
     </Card>

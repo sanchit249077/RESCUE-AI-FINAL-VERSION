@@ -13,6 +13,7 @@ async function request(path, options = {}) {
   const res = await fetch(`${API}${path}`, { ...options, headers, credentials: 'include' });
   let data = null;
   try { data = await res.json(); } catch { data = null; }
+  if(res.status===401 && !path.startsWith('/auth/'))base44.auth.redirectToLogin()
   if (!res.ok) throw new ApiError(data?.message || `Request failed (${res.status})`, res.status, data?.data);
   return data;
 }
@@ -43,7 +44,8 @@ export const base44 = {
     resetPasswordRequest: (email) => request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
     resetPassword: (payload) => request('/auth/reset-password', { method: 'POST', body: JSON.stringify(payload) }),
     loginWithProvider: () => { throw new ApiError('Google sign-in is not configured in the local backend. Use email/password.', 501); },
-    logout: (redirect) => {
+    logout: async (redirect) => {
+      try {await request('/auth/logout',{method:'POST',body:'{}'})}catch{/* Always clear the local session. */}
       localStorage.removeItem(TOKEN_KEY); localStorage.removeItem('token');
       if (redirect) window.location.href = '/login';
     },
@@ -63,7 +65,6 @@ export const base44 = {
   integrations: {
     Core: {
       InvokeLLM: (payload) => request('/integrations/llm', { method: 'POST', body: JSON.stringify(payload) }),
-      SendEmail: (payload) => request('/integrations/send-email', { method: 'POST', body: JSON.stringify({ to: payload.to, subject: payload.subject, text: payload.body }) }),
       UploadFile: async ({ file }) => {
         const form = new FormData(); form.append('file', file);
         return request('/integrations/upload-file', { method: 'POST', body: form });
@@ -71,3 +72,4 @@ export const base44 = {
     },
   },
 };
+

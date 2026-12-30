@@ -1,0 +1,7 @@
+*
+!*.js
+!*.jsx
+!*.css
+!index.html
+!package.json
+!package-lock.json

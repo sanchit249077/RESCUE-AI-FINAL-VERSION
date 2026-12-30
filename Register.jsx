@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "./shared";
+import { Input } from "./shared";
+import { Label } from "./shared";
 import { UserPlus, Mail, Lock, Loader2 } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import AuthLayout from "@/components/AuthLayout";
@@ -59,7 +59,7 @@ export default function Register() {
       await base44.auth.resendOtp(email);
       toast({
         title: "Code sent",
-        description: "Check your email for the new code.",
+        description: "Check your email or the local server terminal.",
       });
     } catch (err) {
       setError(err.message || "Failed to resend code");
@@ -71,7 +71,7 @@ export default function Register() {
       <AuthLayout
         icon={Mail}
         title="Verify your email"
-        subtitle={`We sent a code to ${email}`}
+        subtitle={`Check ${email} for the code. In local mode without email, check the server terminal.`}
       >
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
@@ -137,14 +137,6 @@ export default function Register() {
         </>
       }
     >
-      <div className="relative mb-6">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-border" />
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-card px-3 text-muted-foreground">or</span>
-        </div>
-      </div>
 
       {error && (
         <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
@@ -176,9 +168,9 @@ export default function Register() {
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
               id="password"
-              type="password"
+              type="password" minLength={10} title="Use at least 10 characters"
               autoComplete="new-password"
-              placeholder="••••••••"
+              placeholder="At least 10 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="pl-10 h-12"
@@ -192,9 +184,9 @@ export default function Register() {
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
               id="confirm"
-              type="password"
+              type="password" minLength={10} title="Use at least 10 characters"
               autoComplete="new-password"
-              placeholder="••••••••"
+              placeholder="At least 10 characters"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className="pl-10 h-12"
@@ -216,3 +208,4 @@ export default function Register() {
     </AuthLayout>
   );
 }
+

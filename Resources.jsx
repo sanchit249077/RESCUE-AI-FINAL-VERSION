@@ -71,17 +71,17 @@ Respond in JSON:
         },
       });
 
+      setRouteResult(res);
+      toast({title:"Route suggestion ready",description:"Check the route and conditions before assigning."})
+    } finally {setOptimizing(null)}
+  }
+  const assign=async(resource,disaster)=>{
       await base44.entities.Resource.update(resource.id, {
         status: "en_route",
         assigned_disaster_id: disaster.id,
         assigned_disaster_name: disaster.name,
       });
-      setRouteResult(res);
-      toast({ title: "Route optimized", description: `ETA: ${res.estimated_travel_time_min} min, ${res.estimated_distance_km} km` });
       load();
-    } finally {
-      setOptimizing(null);
-    }
   };
 
   if (loading) {
@@ -107,7 +107,7 @@ Respond in JSON:
 
       {showForm && <ResourceForm onCreated={() => { setShowForm(false); load(); }} />}
 
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         <StatCard label="Available" value={available} icon={Package} accent="emerald" />
         <StatCard label="Deployed" value={deployed} icon={Package} accent="red" />
         <StatCard label="En Route" value={enRoute} icon={Route} accent="amber" />
@@ -138,19 +138,19 @@ Respond in JSON:
                   </div>
                   <StatusBadge value={r.status} />
                 </div>
+                {r.status!=="available"&&<button className="text-blue-700 text-sm" onClick={async()=>{await base44.entities.Resource.update(r.id,r.status==="en_route"?{status:"deployed"}:{status:"available",assigned_disaster_id:"",assigned_disaster_name:""});load()}}>{r.status==="en_route"?"Mark deployed":"Release resource"}</button>}
                 {r.status === "available" && disasters.length > 0 && (
                   <div className="mt-3 pt-3 border-t border-slate-100">
-                    <p className="text-xs font-semibold text-slate-500 mb-2">Deploy to disaster:</p>
+                    <p className="text-xs font-semibold text-slate-500 mb-2">Plan a route or record an assignment</p>
                     <div className="flex flex-wrap gap-2">
                       {disasters.filter((d) => d.status === "active" || d.status === "monitoring").slice(0, 4).map((d) => (
-                        <button
-                          key={d.id}
+                        <div key={d.id} className="flex gap-2"><button
                           onClick={() => optimizeRoute(r, d)}
                           disabled={optimizing === r.id}
                           className="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold flex items-center gap-1.5 hover:bg-blue-100 disabled:opacity-50"
                         >
                           {optimizing === r.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Brain className="w-3 h-3" />} {d.name.length > 18 ? d.name.slice(0, 18) + "..." : d.name}
-                        </button>
+                        </button><button className="text-xs font-semibold" onClick={()=>assign(r,d)}>Assign</button></div>
                       ))}
                     </div>
                   </div>
@@ -242,7 +242,7 @@ function ResourceForm({ onCreated }) {
         <input className="px-3 py-2 rounded-lg border border-slate-200 text-sm" placeholder="Longitude" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} />
         <input className="px-3 py-2 rounded-lg border border-slate-200 text-sm" placeholder="Contact person" value={form.contact_person} onChange={(e) => setForm({ ...form, contact_person: e.target.value })} />
       </div>
-      <button onClick={submit} disabled={saving || !form.name || !form.location_name || !form.latitude} className="mt-4 px-4 py-2 rounded-xl bg-emerald-500 text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
+      <button onClick={submit} disabled={saving || !form.name || !form.location_name || !form.latitude || !form.longitude} className="mt-4 px-4 py-2 rounded-xl bg-emerald-500 text-white text-sm font-semibold disabled:opacity-50 flex items-center gap-2">
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} Register Resource
       </button>
     </Card>

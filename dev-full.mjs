@@ -12,7 +12,6 @@ function run(args, name) {
   return child;
 }
 
-run(['--prefix', 'server', 'run', 'dev'], 'backend');
 run(['run', 'dev'], 'frontend');
 
 const shutdown = () => {
@@ -22,3 +21,4 @@ const shutdown = () => {
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 process.on('exit', () => children.forEach((child) => child.kill('SIGTERM')));
+

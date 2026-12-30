@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "./shared";
+import { Input } from "./shared";
+import { Label } from "./shared";
 import { Mail, ArrowLeft, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 
@@ -38,7 +38,7 @@ export default function ForgotPassword() {
     >
       {sent ? (
         <p className="text-sm text-foreground text-center">
-          If an account exists with that email, you'll receive a password reset link shortly.
+          If registered, check your email or the local server terminal for a reset link.
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -74,3 +74,4 @@ export default function ForgotPassword() {
     </AuthLayout>
   );
 }
+

@@ -57,26 +57,18 @@ export default function Alerts() {
         finalMessage = res;
       }
 
-      const alert = await base44.entities.Alert.create({
+      await base44.entities.Alert.create({
         title: form.title,
         message: finalMessage,
         priority: form.priority,
         channels: form.channels.join(","),
         language: form.language,
         region: form.region,
-        status: "sent",
+        status: "draft",
         recipient_count: parseInt(form.recipient_count) || 0,
       });
 
-      if (form.channels.includes("email")) {
-        await base44.integrations.Core.SendEmail({
-          to: "alerts@rescueai.gov",
-          subject: `[${form.priority.toUpperCase()}] ${form.title}`,
-          body: finalMessage,
-        });
-      }
-
-      toast({ title: "Alert sent", description: `Multi-channel alert dispatched to ${form.region}` });
+      toast({title:"Draft saved",description:"No messages were sent."});
       setForm({ title: "", message: "", priority: "warning", channels: ["sms", "app"], language: "en", region: "", recipient_count: "" });
       loadAlerts();
     } finally {
@@ -92,22 +84,22 @@ export default function Alerts() {
     );
   }
 
-  const sentCount = alerts.filter((a) => a.status === "sent").length;
+  const sentCount = alerts.filter((a) => a.status === "draft").length;
   const criticalCount = alerts.filter((a) => a.priority === "critical" || a.priority === "evacuation").length;
   const totalRecipients = alerts.reduce((s, a) => s + (a.recipient_count || 0), 0);
 
   return (
     <div>
       <PageHeader
-        title="Multi-Channel Alert System"
-        subtitle="Send evacuation warnings and safety instructions across SMS, email, app, and web"
+        title="Alert drafts"
+        subtitle="Plan messages and target audiences. Delivery channels are not connected."
         icon={Siren}
       />
 
-      <div className="grid grid-cols-3 gap-4 mb-6">
-        <StatCard label="Alerts Sent" value={sentCount} icon={Send} accent="blue" />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <StatCard label="Saved drafts" value={sentCount} icon={Send} accent="blue" />
         <StatCard label="Critical Alerts" value={criticalCount} icon={Siren} accent="red" />
-        <StatCard label="Recipients Reached" value={totalRecipients.toLocaleString()} icon={Smartphone} accent="violet" />
+        <StatCard label="Planned recipients" value={totalRecipients.toLocaleString()} icon={Smartphone} accent="violet" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -181,15 +173,15 @@ export default function Alerts() {
               disabled={sending || !form.title || !form.message || !form.region || form.channels.length === 0}
               className="w-full py-3 rounded-xl bg-gradient-to-r from-red-500 to-orange-500 text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-50 hover:shadow-lg hover:shadow-red-500/30 transition-all"
             >
-              {sending ? <><Loader2 className="w-4 h-4 animate-spin" /> Sending alert...</> : <><Send className="w-4 h-4" /> Dispatch Alert</>}
+              {sending ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving draft…</> : <><Send className="w-4 h-4" /> Save draft</>}
             </button>
           </div>
         </Card>
 
         <Card className="p-5">
-          <h2 className="font-semibold text-slate-800 mb-4">Alert History</h2>
+          <h2 className="font-semibold text-slate-800 mb-4">Saved messages</h2>
           {alerts.length === 0 ? (
-            <EmptyState icon={Siren} title="No alerts sent yet" />
+            <EmptyState icon={Siren} title="No drafts yet" />
           ) : (
             <div className="space-y-3 max-h-[600px] overflow-y-auto pr-1">
               {alerts.map((a) => (
@@ -209,7 +201,7 @@ export default function Alerts() {
                         const Icon = channelIcons[ch.trim()];
                         return Icon ? <Icon key={ch} className="w-3.5 h-3.5 text-slate-400" /> : null;
                       })}
-                      <span className="text-xs text-slate-400 ml-1">{(a.recipient_count || 0).toLocaleString()} recipients</span>
+                      <span className="text-xs text-slate-400 ml-1">{(a.recipient_count || 0).toLocaleString()} planned recipients</span>
                     </div>
                   </div>
                 </div>

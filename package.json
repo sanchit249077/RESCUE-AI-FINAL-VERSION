@@ -1,16 +1,42 @@
 {
-  "name": "rescueai-backend",
+  "name": "rescueai",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node index.js", "dev": "node --watch index.js" },
+  "scripts": {
+    "start": "node index.js",
+    "dev": "concurrently -k \"node --watch index.js\" \"vite\"",
+    "build": "vite build",
+    "test": "node --test test/*.test.js",
+    "test:browser": "node test/browser.mjs"
+  },
   "dependencies": {
     "bcryptjs": "^3.0.2",
+    "clsx": "^2.1.1",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.7.6",
+    "input-otp": "^1.5.0",
     "jsonwebtoken": "^9.0.2",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^0.468.0",
     "multer": "^2.0.2",
-    "nodemailer": "^7.0.6",
-    "openai": "^5.14.0"
+    "nodemailer": "^11.4.1",
+    "openai": "^5.14.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.8",
+    "recharts": "^2.15.4",
+    "tailwind-merge": "^2.6.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.2.0",
+    "autoprefixer": "^10.7.1",
+    "concurrently": "^10.1.0",
+    "playwright-core": "^1.66.1",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^3.4.19",
+    "vite": "^7.3.8"
   }
 }
