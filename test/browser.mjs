@@ -36,7 +36,52 @@ try {
     console.log(e.message);
   });
   await page.route("https://**/*", (r) => r.abort());
+  if (process.env.LIVE_FEEDS === "1") {
+    await page.goto(url + "/monitor");
+    await page.getByText("Feeds connected").waitFor({ timeout: 18000 });
+    await page.getByLabel("Map region").selectOption("World");
+    await page.locator("article a").first().waitFor();
+    console.log("Live reports", await page.locator("article").count());
+    await page.getByText("Guwahati", { exact: true }).waitFor();
+  }
+  const time = Date.now();
+  const sample = {
+    feeds: ["USGS", "GDACS", "Open-Meteo"].map((name) => ({
+      name,
+      status: name === "Open-Meteo" ? "unavailable" : "ok",
+      at: time,
+    })),
+    events: [
+      {
+        id: "test",
+        source: "USGS",
+        type: "Earthquake",
+        name: "Test earthquake",
+        time,
+        latitude: 26,
+        longitude: 92,
+        status: "Reviewed",
+        url: "https://earthquake.usgs.gov/",
+        location_name: "Test area",
+      },
+    ],
+    weather: [],
+  };
+  await page.route("**/api/monitor", (r) => r.fulfill({ json: sample }));
   for (const width of [1363, 390]) {
+    await page.setViewportSize({ width, height: 936 });
+    await page.goto(url + "/monitor");
+    await page.getByText("Test earthquake", { exact: true }).click();
+    await page.locator(".leaflet-popup").waitFor();
+    await page.getByLabel("Event type").selectOption("Flood");
+    await page.getByText(/No matching reports/).waitFor();
+    await page.getByText(/Forecast unavailable/).waitFor();
+    assert.equal(await page.locator("summary").count(), 0);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+
     await page.setViewportSize({ width, height: 936 });
     await page.goto(url + "/login");
     await page.getByText("Welcome back").waitFor();

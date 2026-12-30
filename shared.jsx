@@ -3,7 +3,7 @@ import { cn } from "./utils";
 export function PageHeader({ title, subtitle, icon: Icon, actions }) {
   return (
     <header className="mb-6 flex flex-wrap items-center gap-3">
-      <Icon className="text-red-600" size={28} />
+      <Icon className="text-white p-3 bg-slate-800 rounded-xl" size={44} />
       <div className="flex-1 min-w-48">
         <h1 className="font-bold text-xl md:text-2xl tracking-tight">
           {title}
@@ -34,16 +34,28 @@ const palette = {
   emerald: "bg-emerald-50 text-emerald-800",
 };
 export function StatCard({ icon: Icon, label, value, trend, accent }) {
+  const gradients = {
+    red: "from-red-500 to-rose-600",
+    amber: "from-amber-500 to-orange-500",
+    blue: "from-blue-500 to-indigo-600",
+    violet: "from-violet-500 to-purple-600",
+    emerald: "from-emerald-500 to-teal-600",
+  };
   return (
-    <Card className="p-4">
-      <div className="flex justify-between items-center gap-1 text-sm font-medium text-slate-600">
+    <Card className="p-4 xl:p-5">
+      <Icon
+        size={44}
+        className={cn(
+          "hidden sm:block float-right p-3 text-white rounded-xl shadow-md bg-gradient-to-br ml-2",
+          gradients[accent],
+        )}
+      />
+      <div className="uppercase text-xs text-slate-500 tracking-wide">
         {label}
-        <Icon
-          size={32}
-          className={cn("rounded-lg p-1.5 shrink-0", palette[accent])}
-        />
       </div>
-      <strong className="block my-1 text-3xl tracking-tight">{value}</strong>
+      <strong className="block mt-2 mb-1 text-3xl tracking-tight">
+        {value}
+      </strong>
       <p className="text-xs text-slate-500">{trend}</p>
     </Card>
   );
@@ -53,11 +65,13 @@ export function StatusBadge({ value }) {
     <span
       className={cn(
         "text-xs font-medium rounded-full px-2 py-1 capitalize inline-block",
-        ["critical", "high", "rejected"].includes(value)
+        ["critical", "high", "rejected", "Red"].includes(value)
           ? palette.red
-          : ["available", "verified", "rescued"].includes(value)
+          : ["available", "verified", "rescued", "Green"].includes(value)
             ? palette.emerald
-            : palette.blue,
+            : value === "Orange" || value === "Cached"
+              ? palette.amber
+              : palette.blue,
       )}
     >
       {String(value || "Unknown").replaceAll("_", " ")}

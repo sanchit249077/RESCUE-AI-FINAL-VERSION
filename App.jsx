@@ -1,12 +1,26 @@
+import { Feed, FeedProvider, FeedStatus, inRegion } from "./Feed";
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import {
   BrowserRouter,
+  useLocation,
   NavLink,
   Routes,
   Route,
   Navigate,
 } from "react-router-dom";
-import { ShieldPlus, LogOut } from "lucide-react";
+import {
+  ShieldAlert,
+  LogOut,
+  MapPin,
+  LayoutDashboard,
+  Brain,
+  Radio,
+  Users,
+  Package,
+  AlertTriangle,
+  Siren,
+  BarChart3,
+} from "lucide-react";
 import { base44 } from "./base44Client";
 import { toast } from "./use-toast";
 import Login from "./Login";
@@ -14,13 +28,17 @@ import Register from "./Register";
 import Forgot from "./ForgotPassword";
 import Reset from "./ResetPassword";
 const pages = [
-  ["/", "Overview", lazy(() => import("./Dashboard"))],
+  ["/", "Dashboard", lazy(() => import("./Dashboard"))],
+  ["/predictions", "Predictions", lazy(() => import("./Predictions"))],
   ["/incidents", "Incidents", lazy(() => import("./Incidents"))],
   ["/victims", "Victims", lazy(() => import("./Victims"))],
   ["/resources", "Resources", lazy(() => import("./Resources"))],
   ["/alerts", "Alerts", lazy(() => import("./Alerts"))],
-  ["/predictions", "Predictions", lazy(() => import("./Predictions"))],
-  ["/damage-assessment", "Damage", lazy(() => import("./DamageAssessment"))],
+  [
+    "/damage-assessment",
+    "Damage Assessment",
+    lazy(() => import("./DamageAssessment")),
+  ],
   ["/analytics", "Analytics", lazy(() => import("./Analytics"))],
 ];
 function Workspace() {
@@ -44,31 +62,70 @@ function Workspace() {
     );
   if (!health) return <p>Opening workspace…</p>;
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <nav className="bg-slate-950 text-white">
-        <div className="max-w-screen-2xl mx-auto px-4 py-3 flex flex-wrap xl:flex-nowrap items-center gap-3">
-          <strong className="flex gap-2 text-xl items-center mr-auto">
-            <ShieldPlus className="text-red-400" />
-            RescueAI
-          </strong>
-          <div className="flex overflow-x-auto w-full xl:w-auto order-last xl:order-none">
-            {pages.map(([path, name]) => (
+    <FeedProvider>
+      <Shell health={health} />
+    </FeedProvider>
+  );
+}
+function Shell({ health }) {
+  const { data, error } = React.useContext(Feed);
+  const location = useLocation();
+  const count = data?.events.filter((e) => inRegion(e) && !e.stale).length;
+  const icons = [
+    LayoutDashboard,
+    Brain,
+    Radio,
+    Users,
+    Package,
+    AlertTriangle,
+    Siren,
+    BarChart3,
+  ];
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 lg:pl-64">
+      <nav className="bg-slate-900 text-white lg:w-64 lg:fixed lg:left-0 lg:inset-y-0 lg:overflow-y-auto flex flex-col">
+        <div className="px-5 h-16 border-b border-white/10 flex items-center gap-3 shrink-0">
+          <span className="bg-gradient-to-br from-red-500 to-orange-500 rounded-lg p-2 shadow-md">
+            <ShieldAlert size={20} />
+          </span>
+          <div>
+            <strong className="block leading-5">RescueAI</strong>
+            <span className="block uppercase text-[10px] tracking-widest text-slate-400">
+              Emergency Response
+            </span>
+          </div>
+          <button
+            className="ml-auto lg:hidden p-2"
+            aria-label="Sign out"
+            onClick={() => base44.auth.logout(true)}
+          >
+            <LogOut size={18} />
+          </button>
+        </div>
+        <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible p-3 lg:py-4">
+          {pages.map(([path, name], i) => {
+            const Icon = icons[i];
+            return (
               <NavLink
                 key={path}
                 to={path}
                 className={({ isActive }) =>
-                  "px-3 py-2 text-sm font-medium rounded-lg " +
+                  "flex gap-3 items-center whitespace-nowrap p-3 text-sm leading-4 rounded-lg border-l-2 " +
                   (isActive
-                    ? "bg-white text-slate-900"
-                    : "text-slate-300 hover:bg-slate-800")
+                    ? "bg-red-500/10 text-white border-red-500 [&_svg]:text-red-400"
+                    : "border-transparent text-slate-300 hover:bg-white/5")
                 }
               >
+                <Icon size={16} />
                 {name}
               </NavLink>
-            ))}
-          </div>
+            );
+          })}
+        </div>
+        <div className="hidden lg:grid mt-auto p-5 border-t border-white/10 gap-4 text-slate-300">
+          <FeedStatus />
           <button
-            className="flex text-sm items-center gap-2 ml-auto"
+            className="flex gap-2 text-sm items-center"
             onClick={() => base44.auth.logout(true)}
           >
             <LogOut size={16} />
@@ -76,14 +133,37 @@ function Workspace() {
           </button>
         </div>
       </nav>
-      <main className="max-w-screen-2xl mx-auto p-4 md:p-7">
-        <aside className="text-sm bg-amber-50 text-amber-950 px-4 py-3 mb-6 rounded-lg border border-amber-200">
-          {health.demo ? "Demo data · " : ""}Planning only. No emergency
-          dispatch.{" "}
-          {health.ai
-            ? "AI sends inputs to OpenAI. Verify all suggestions independently."
-            : "AI unavailable. Configure OPENAI_API_KEY to enable analysis."}
-        </aside>
+      <div className="flex items-center gap-2 bg-white border-b h-14 lg:h-16 px-4 lg:px-8 text-sm">
+        <MapPin size={16} className="text-red-500" />
+        <span className="hidden sm:inline">
+          North Eastern Region Response Grid
+        </span>
+        <span className="sm:hidden">Northeast India</span>
+        <span className="ml-auto text-xs font-semibold rounded-full bg-red-50 text-red-700 border border-red-100 px-3 py-1">
+          {data?.feeds.slice(0, 2).some((f) => f.status === "ok")
+            ? count + " regional reports"
+            : error || data
+              ? "Reports unavailable"
+              : "Checking coverage"}
+        </span>
+        <span className="hidden sm:grid rounded-full bg-slate-900 text-white text-xs font-bold w-9 h-9 place-items-center ml-1">
+          RA
+        </span>
+      </div>
+      <main className="max-w-screen-2xl mx-auto p-4 lg:p-8">
+        {health.demo && (
+          <p className="mb-3 text-sm text-amber-900">
+            Team records include sample data. External reports are separate.
+          </p>
+        )}
+        {!["/", "/predictions"].includes(location.pathname) && (
+          <aside className="mb-5 text-sm text-slate-600">
+            Planning only. No emergency dispatch.{" "}
+            {health.ai
+              ? "AI sends inputs to OpenAI. Check suggestions independently."
+              : "AI tools are offline. Monitoring works independently."}
+          </aside>
+        )}
         <Suspense fallback={<p>Loading…</p>}>
           <Routes>
             {pages.map(([path, , Page]) => (
@@ -94,6 +174,26 @@ function Workspace() {
         </Suspense>
       </main>
     </div>
+  );
+}
+const PublicMonitor = lazy(() => import("./Dashboard"));
+function MonitorPage() {
+  return (
+    <FeedProvider>
+      <main className="min-h-screen bg-slate-50 p-4 lg:p-8">
+        <div className="max-w-screen-xl mx-auto">
+          <div className="flex items-center gap-2 mb-6 font-bold">
+            <ShieldAlert className="text-red-500" /> RescueAI{" "}
+            <NavLink className="ml-auto text-sm text-blue-700" to="/login">
+              Team login
+            </NavLink>
+          </div>
+          <Suspense fallback="Loading monitor…">
+            <PublicMonitor publicOnly />
+          </Suspense>
+        </div>
+      </main>
+    </FeedProvider>
   );
 }
 export default function App() {
@@ -118,6 +218,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/monitor" element={<MonitorPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<Forgot />} />

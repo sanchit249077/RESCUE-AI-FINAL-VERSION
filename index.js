@@ -1,3 +1,4 @@
+import {createMonitor} from "./hazardFeeds.js";
 import { OAuth2Client } from "google-auth-library";
 import { rateLimit } from "express-rate-limit";
 import { validateRecord, checkOutput, checkInput } from "./validation.js";
@@ -350,6 +351,8 @@ async function runLLM({ prompt, file_urls = [], response_json_schema }) {
   }
 }
 
+const monitor=createMonitor();
+app.get("/api/monitor",async (_req,res)=>res.json(await monitor()));
 app.get("/api/health", (_req, res) =>
   res.json({
     ok: true,
